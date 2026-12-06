@@ -1,0 +1,9 @@
+/out/
+__pycache__/
+/state/
+/root/
+/layers/
+tailscaled.state*
+*.backup
+*.key
+.env
