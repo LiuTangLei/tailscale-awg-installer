@@ -15,12 +15,13 @@ least 38 MiB free RAM, working DNS, correct time and HTTPS access to GitHub.
 RouterOS may require physical confirmation and a reboot. The installer
 never formats disks, enables device mode or reboots the router.
 
-Copy the whole line. It pins the SHA-512 of the [community release](https://github.com/william-aqn/microtik-tailscale-awg-installer/releases/tag/mikrotik-v1.104.7-1)
-from the contributor's fork. The wizard verifies both payloads before setup.
+Copy the whole line. It pins the SHA-512 of the installer from the
+[community release](https://github.com/william-aqn/microtik-tailscale-awg-installer/releases/tag/mikrotik-v1.104.7-2)
+in the contributor's fork. The wizard verifies both payloads before setup.
 You can also [build locally](MANUAL.md#local-build).
 
 ```routeros
-{ :if ([:len [/system/package/find where name="container" and disabled=no]]=0) do={:error "Install the matching container package first"}; :local s ([/tool/fetch url="https://github.com/william-aqn/microtik-tailscale-awg-installer/releases/download/mikrotik-v1.104.7-1/install.rsc" check-certificate=yes output=user as-value]->"data"); :if ([:convert $s transform=sha512 to=hex]!="f071fb60a5154dd276ad5ab6c65b7d9c8905457a0d425615c73c243b8e28d0ae49dd745c360cbff4f7473834aa703a851a1fff7283189a273b34b529507f4be1") do={:error "Installer checksum mismatch"}; [:parse $s] }
+{ :if ([:len [/system/package/find where name="container" and disabled=no]]=0) do={:error "Install the matching container package first"}; :local s ([/tool/fetch url="https://raw.githubusercontent.com/william-aqn/microtik-tailscale-awg-installer/refs/tags/mikrotik-v1.104.7-2-files/install.rsc" check-certificate=yes output=user as-value]->"data"); :if ([:convert $s transform=sha512 to=hex]!="487ff8a9098275a4591f0770b38ab3a40199acb74c94bc579da1b11b056703e7092dd8787264b0e28c3675ff0bba658d81ca48038ababf70d6072281a30f1cc1") do={:error "Installer checksum mismatch"}; [:parse $s] }
 ```
 
 1. Check the detected USB slot, bridge, subnet and WAN members. Enter the
@@ -124,9 +125,17 @@ state directory to clear an installer error.
 
 Run `python build.py` in this directory with the [build prerequisites](MANUAL.md#local-build).
 Then `python release.py OWNER/REPO TAG` generates `out/install.rsc`, writes
-`out/SHA256SUMS` and prints the command for your release. Publish the files
-listed in the checksum manifest and the manifest itself. Use a fresh tag
-for every change. The source template includes the standalone RouterOS
+`out/SHA256SUMS` and prints the command for your release. RouterOS 7.23.8
+rejects the large redirect headers on GitHub release downloads. The wizard
+uses a separate distribution tag on raw.githubusercontent.com.
+
+To publish your own build, review the outputs, run
+`python release.py OWNER/REPO TAG --stage-files` and inspect
+`git ls-tree -r TAG-files`. This creates a local tag with exactly six files
+in a parentless commit. Push only that tag to your distribution repository
+with `git push origin refs/tags/TAG-files`. Attach the same files to a
+GitHub release at the source tag `TAG`. Use fresh tags for every change.
+The source template includes the standalone RouterOS
 scripts at packaging time. Only the generated installer is executable.
 The boot image is assembled from [Alpine Linux](https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable/main)
 packages listed in the [Dockerfile](Dockerfile). The client is built from

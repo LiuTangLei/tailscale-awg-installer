@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import re
+import subprocess
 
 from build import HERE, OUT, block_digest
 
@@ -9,9 +10,10 @@ from build import HERE, OUT, block_digest
 def build_release(repo, tag):
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
         raise ValueError("Expected owner/repository")
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+", tag):
+    if not re.fullmatch(r"[a-zA-Z0-9][A-Za-z0-9_.-]*", tag) or ".." in tag:
         raise ValueError("Expected a simple release tag")
-    base = f"https://github.com/{repo}/releases/download/{tag}"
+    # RouterOS fetch rejects the large redirect headers of GitHub Releases.
+    base = f"https://raw.githubusercontent.com/{repo}/refs/tags/{tag}-files"
     source = (HERE / "install.rsc").read_text(encoding="ascii")
     for name in ("lan-stage", "lan-rollback", "usb-watch", "webfig"):
         marker = f"# @include {name}"
@@ -43,9 +45,34 @@ def build_release(repo, tag):
             'do={:error "Installer checksum mismatch"}; [:parse $s] }')
 
 
+def stage_files(tag):
+    """Create an independent local distribution tag, leaving the index alone."""
+    def git(*args, data=None):
+        raw = data.encode("ascii") if data is not None else None
+        return subprocess.check_output(["git", *args], cwd=HERE, input=raw).decode("ascii").strip()
+
+    entries = []
+    files = ("boot.tar", "tailscaled", "install.rsc", "LICENSE.tailscale",
+             "DEPENDENCIES.md", "SHA256SUMS")
+    for name in sorted(files):
+        path = OUT / name
+        if not path.is_file() or path.is_symlink():
+            raise ValueError("Unexpected release file: " + name)
+        oid = git("hash-object", "--no-filters", "-w", str(path))
+        entries.append(f"100644 blob {oid}\t{name}\n")
+    tree = git("mktree", data="".join(entries))
+    commit = git("commit-tree", tree, "-m", f"RouterOS downloads for {tag}")
+    git("tag", tag + "-files", commit)
+    print("Review the local tag before publishing:", tag + "-files", commit)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", help="GitHub release owner/repository")
     parser.add_argument("tag")
+    parser.add_argument("--stage-files", action="store_true",
+                        help="Create the local TAG-files tag with six release files")
     args = parser.parse_args()
     print(build_release(args.repo, args.tag))
+    if args.stage_files:
+        stage_files(args.tag)
