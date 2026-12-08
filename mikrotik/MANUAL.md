@@ -1,13 +1,15 @@
 # Manual build and single-boot RAM trial
 
-Experimental local build of [LiuTangLei/tailscale v1.104.7](https://github.com/LiuTangLei/tailscale/tree/a32d18362c987e5007eab9f76c69118947a7b047).
+Experimental local build of [LiuTangLei/tailscale v1.106.4](https://github.com/LiuTangLei/tailscale/tree/0c9ba95148691c940c355a3c388daf5de9460432).
 For a new USB installation use the [RouterOS wizard](README.md).
 To build your own files, run the following tools on a separate PC.
 This trial uses kernel TUN, a single multicall client, and a small Alpine root.
 The binary lives outside the image so extraction does not require two copies in RAM.
 
-Test platform: hAP ac2, RouterOS 7.23.8 ARM, container package enabled, about
-48 MiB RAM free before starting. Use the RAM trial for one boot, or follow
+The contributor tested the v1.104.7 RAM trial on hAP ac2, RouterOS 7.23.8 ARM,
+with the container package enabled and about 48 MiB RAM free before starting.
+These RouterOS commands have not been rerun on hardware with v1.106.4.
+Use the RAM trial for one boot, or follow
 [USB storage and startup](USB.md) for persistent files and an existing login.
 The trial loses its tmpfs contents on reboot. RouterOS keeps the configuration
 records. The local build never uploads files.

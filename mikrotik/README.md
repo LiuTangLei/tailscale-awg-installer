@@ -3,8 +3,12 @@
 Run an AWG client on the router and use an existing Tailscale exit node.
 The wizard can also advertise your LAN and give selected Tailscale devices
 access to WebFig. Each LAN and management option is opt-in. This experimental build
-targets **32-bit ARMv7**. Tested hardware is the **hAP ac²** with RouterOS
-**7.23.8** and the matching `container` package.
+targets **32-bit ARMv7** and pins **Tailscale AWG v1.106.4** at
+[`0c9ba95148691c940c355a3c388daf5de9460432`](https://github.com/LiuTangLei/tailscale/tree/0c9ba95148691c940c355a3c388daf5de9460432).
+The contributor tested the earlier v1.104.7 build on **hAP ac²**, RouterOS
+**7.23.8**, with the matching `container` package. This v1.106.4 package has
+local build and isolated container checks; physical RouterOS validation has
+not yet been repeated for this version.
 
 ## Install with one line
 
@@ -16,12 +20,12 @@ RouterOS may require physical confirmation and a reboot. The installer
 never formats disks, enables device mode or reboots the router.
 
 Copy the whole line. It pins the SHA-512 of the installer from the
-[community release](https://github.com/william-aqn/microtik-tailscale-awg-installer/releases/tag/mikrotik-v1.104.7-2)
-in the contributor's fork. The wizard verifies both payloads before setup.
+[experimental release](https://github.com/LiuTangLei/tailscale-awg-installer/releases/tag/mikrotik-v1.106.4-1)
+in this repository. The wizard verifies both payloads before setup.
 You can also [build locally](MANUAL.md#local-build).
 
 ```routeros
-{ :if ([:len [/system/package/find where name="container" and disabled=no]]=0) do={:error "Install the matching container package first"}; :local s ([/tool/fetch url="https://raw.githubusercontent.com/william-aqn/microtik-tailscale-awg-installer/refs/tags/mikrotik-v1.104.7-2-files/install.rsc" check-certificate=yes output=user as-value]->"data"); :if ([:convert $s transform=sha512 to=hex]!="487ff8a9098275a4591f0770b38ab3a40199acb74c94bc579da1b11b056703e7092dd8787264b0e28c3675ff0bba658d81ca48038ababf70d6072281a30f1cc1") do={:error "Installer checksum mismatch"}; [:parse $s] }
+{ :if ([:len [/system/package/find where name="container" and disabled=no]]=0) do={:error "Install the matching container package first"}; :local s ([/tool/fetch url="https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/refs/tags/mikrotik-v1.106.4-1-files/install.rsc" check-certificate=yes output=user as-value]->"data"); :if ([:convert $s transform=sha512 to=hex]!="90dfdd60404b8e7024ec94e979b05e2c1edc616b987e90c0c98bac2e6b1ac35acd07123b797dbebf76350d35580b6eb94346c3fa7da59761927a6c181553c333") do={:error "Installer checksum mismatch"}; [:parse $s] }
 ```
 
 1. Check the detected USB slot, bridge, subnet and WAN members. Enter the
@@ -33,7 +37,7 @@ You can also [build locally](MANUAL.md#local-build).
    Keep the terminal open. If the exit has its own allowlist, authorize the
    new node there. Setup checks the peer, tunnel routes and DNS before changing
    LAN routing. Login and exit failures can be retried with the same line and
-   `RESUME`. The source wizard also rolls back its optional rules after a
+   `RESUME`. The wizard also rolls back its optional rules after a
    final setup error and preserves the node identity for `RESUME`.
 4. If you chose to advertise the LAN, approve the subnet in Tailscale Machines
    and restrict access with tailnet policy. Clients must accept subnet routes.
@@ -66,9 +70,10 @@ You can also [build locally](MANUAL.md#local-build).
 
 ## Reboot and LTE failover
 
-The tested hAP ac² restored its identity, subnet route and exit traffic
-after reboot. With a USB hub and LTE modem, a live TCP session continued
-through the exit when Ethernet was unplugged. Reconnection times vary.
+The contributor's v1.104.7 hAP ac² tests restored the identity, subnet route
+and exit traffic after reboot. With a USB hub and LTE modem, a live TCP
+session continued through the exit when Ethernet was unplugged. These
+hardware results have not been rerun with v1.106.4. Reconnection times vary.
 
 RouterOS must already have a working primary and backup route, for example
 DHCP distances 1 and 2. A hub can change `lte1` to `lte2`. Check the actual
@@ -124,10 +129,10 @@ state directory to clear an installer error.
 
 ## Version updates
 
-The published community command above remains pinned to **v1.104.7** and
-its original wizard. It does not receive later source fixes automatically.
-An updated wizard must be packaged and published under a new tag with its
-own checksums before its command is advertised.
+The command above pins **v1.106.4** and the wizard in
+`mikrotik-v1.106.4-1-files`. Older community commands remain pinned to their
+original v1.104.7 payloads and do not receive these source fixes automatically.
+Every updated wizard needs a new distribution tag and matching checksums.
 
 There is currently no automatic in-place upgrade for an installed RouterOS
 node. A new Tailscale version needs a matched client **and** boot image,
@@ -154,7 +159,9 @@ The source template includes the standalone RouterOS
 scripts at packaging time. Only the generated installer is executable.
 The boot image is assembled from [Alpine Linux](https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable/main)
 packages listed in the [Dockerfile](Dockerfile). The client is built from
-[the pinned fork](https://github.com/LiuTangLei/tailscale/tree/a32d18362c987e5007eab9f76c69118947a7b047).
+[the pinned fork](https://github.com/LiuTangLei/tailscale/tree/0c9ba95148691c940c355a3c388daf5de9460432)
+with Go 1.27.4, `GOARM=7`, the feature list in `build.py`, and published
+WireGuard v0.0.36, QUIC v0.66.0-quic.1 and uTLS v1.8.3-quic.1 dependencies.
 Run the shell tests in an offline disposable container from this directory.
 
 ```sh
