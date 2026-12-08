@@ -214,40 +214,49 @@
         :if (![/container/get $nodeId running]) do={:error "Setup stopped. Check the USB and memory, then rerun."}
     }
     :if (!$ready) do={:error "Setup timeout. LAN unchanged. Rerun to resume."}
-    :if ([:len $admins]>0) do={
-        /container/envs/add list=tsram-env key=TS_WEBFIG_NODE value=$nodeIP
-        /container/envs/add list=tsram-env key=TS_WEBFIG_ADMINS value=$admins
-        :onerror err in={$web} do={
-            /container/envs/remove [find where list="tsram-env" and key~"^TS_WEBFIG_"]
-            :error ("WebFig setup failed: " . $err)
+    # If finalization fails, restore the existing enrollment marker and remove
+    # only this attempt's optional rules so RESUME can verify the same identity.
+    :onerror setupError in={
+        :if ([:len $admins]>0) do={
+            /container/envs/add list=tsram-env key=TS_WEBFIG_NODE value=$nodeIP
+            /container/envs/add list=tsram-env key=TS_WEBFIG_ADMINS value=$admins
+            $web
         }
-    }
-    /container/stop $nodeId
-    $waitStop $nodeId
-    :if ([/file/get ($stateDir . "tailscaled.state") size]<500) do={:error "Check the saved Tailscale identity"}
-    /file/remove [find where name=($stateDir . "enroll")]
-    /container/set $nodeId start-on-boot=yes
-    :delay 2s
-    :if ([/container/get $nodeId stopped]) do={/container/start $nodeId}
-    $waitRun $nodeId
-    :delay 5s
-    :if (![/container/get $nodeId running]) do={:error "Startup failed. LAN unchanged."}
-    :if ($advertise="yes") do={
-        /ip/firewall/filter/add chain=forward action=accept in-interface=tsawg-veth out-interface=$br src-address=172.18.24.2 dst-address=$net connection-state=new,established,related comment="TSRAM subnet" place-before=[find where comment="TSRAM inbound guard"]
-        :put ("Approve " . $net . " in Tailscale Machines and review ACLs.")
-    }
-    :if ($doRoute="yes") do={
-        :onerror err in={
+        /container/stop $nodeId
+        $waitStop $nodeId
+        :if ([/file/get ($stateDir . "tailscaled.state") size]<500) do={:error "Check the saved Tailscale identity"}
+        /file/remove [find where name=($stateDir . "enroll")]
+        /container/set $nodeId start-on-boot=yes
+        :delay 2s
+        :if ([/container/get $nodeId stopped]) do={/container/start $nodeId}
+        $waitRun $nodeId
+        :delay 5s
+        :if (![/container/get $nodeId running]) do={:error "Startup failed. LAN unchanged."}
+        :if ($advertise="yes") do={
+            /ip/firewall/filter/add chain=forward action=accept in-interface=tsawg-veth out-interface=$br src-address=172.18.24.2 dst-address=$net connection-state=new,established,related comment="TSRAM subnet" place-before=[find where comment="TSRAM inbound guard"]
+            :put ("Approve " . $net . " in Tailscale Machines and review ACLs.")
+        }
+        :if ($doRoute="yes") do={
             $stage $net [:tostr $lanIP] $br
             :delay 1s
             :if ([:len [/ip/route/find where comment="TSRAM LAN exit" and active=yes]]!=1) do={:error "Inactive exit route"}
             /ip/firewall/address-list/add list=TSRAM-live address=$net dynamic=yes comment="TSRAM LAN enabled"
             $persist $drive $net
-        } do={
-            $undo
-            :error ("LAN policy rolled back: " . $err)
+            :put "LAN policy enabled. Check a new client connection on the exit node."
         }
-        :put "LAN policy enabled. Check a new client connection on the exit node."
+    } do={
+        /container/set $nodeId start-on-boot=no
+        :if ($doRoute="yes") do={$undo}
+        :if ([/container/get $nodeId running]) do={/container/stop $nodeId}
+        $waitStop $nodeId
+        /ip/firewall/filter/remove [find where comment="TSRAM subnet" and chain=forward and in-interface=tsawg-veth]
+        /ip/firewall/filter/remove [find where comment="TSRAM WebFig" and chain=input and in-interface=tsawg-veth]
+        /ip/route/remove [find where comment="TSRAM WebFig" and gateway=172.18.24.2]
+        /container/envs/remove [find where list="tsram-env" and key~"^TS_WEBFIG_"]
+        :if ([:len [/file/find where name=($stateDir . "enroll")]]=0) do={
+            /file/add name=($stateDir . "enroll") type=file contents="pending"
+        }
+        :error ("Setup incomplete. Optional rules rolled back; node state kept. Rerun and choose RESUME. " . $setupError)
     }
     :if ([:len $admins]>0) do={:put ("WebFig for selected admins: http://" . $nodeIP . ":8080/")}
     :put ("Tailscale AWG installed on " . $drive . ". Run /ctl check in the container shell for diagnostics.")

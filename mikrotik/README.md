@@ -33,7 +33,8 @@ You can also [build locally](MANUAL.md#local-build).
    Keep the terminal open. If the exit has its own allowlist, authorize the
    new node there. Setup checks the peer, tunnel routes and DNS before changing
    LAN routing. Login and exit failures can be retried with the same line and
-   `RESUME`.
+   `RESUME`. The source wizard also rolls back its optional rules after a
+   final setup error and preserves the node identity for `RESUME`.
 4. If you chose to advertise the LAN, approve the subnet in Tailscale Machines
    and restrict access with tailnet policy. Clients must accept subnet routes.
    Check the public IP from a LAN client and compare it with the exit node.
@@ -92,7 +93,7 @@ A peer ping alone cannot verify exit forwarding.
 ## Diagnostics and rollback
 
 Rerunning the line on a completed installation prints status without
-reinstalling. Use `/ctl peers` and `/ctl check` in the container shell. Check
+reinstalling or upgrading the client. Use `/ctl peers` and `/ctl check` in the container shell. Check
 free RAM, available USB space and the exit firewall if setup stops. Never
 share login URLs, node state, keys or profile JSON.
 
@@ -120,6 +121,20 @@ and import it once. This keeps the client, WebFig and subnet advertisement.
 Withdraw the advertised route in Tailscale separately. If setup found
 conflicting records, inspect them before retrying. Never delete a live
 state directory to clear an installer error.
+
+## Version updates
+
+The published community command above remains pinned to **v1.104.7** and
+its original wizard. It does not receive later source fixes automatically.
+An updated wizard must be packaged and published under a new tag with its
+own checksums before its command is advertised.
+
+There is currently no automatic in-place upgrade for an installed RouterOS
+node. A new Tailscale version needs a matched client **and** boot image,
+because the image checks that client's SHA-256 on every start. Do not
+replace only the binary or delete the state directory to force a reinstall.
+Keep the working installation until a tested update procedure is available.
+The Linux, macOS and ASUS update commands do not apply inside this container.
 
 ## Build and test
 
