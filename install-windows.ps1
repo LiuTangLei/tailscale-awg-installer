@@ -133,6 +133,15 @@ function Get-VersionObjectFromTag([string]$Tag) {
   return [version]'0.0.0'
 }
 
+function Get-MaintenanceNumberFromTag([string]$Tag) {
+  # Stable fork maintenance releases append -rN to an upstream version. Compare
+  # N numerically; a plain vX.Y.Z tag ranks below vX.Y.Z-r1.
+  if ($Tag -match '-r(\d+)$') {
+    return [int]$Matches[1]
+  }
+  return 0
+}
+
 function Get-ReleasePublishedAt($Release) {
   if ($Release -and $Release.published_at) {
     try { return [datetime]$Release.published_at } catch { }
@@ -156,7 +165,7 @@ function Select-HighestVersionRelease($Releases, [bool]$Prerelease) {
   $sorted = @(
     @($Releases) |
       Where-Object { $_.prerelease -eq $Prerelease -and $_.tag_name -match '^v?\d+\.\d+\.\d+' } |
-      Sort-Object -Property @{ Expression = { Get-VersionObjectFromTag -Tag $_.tag_name }; Descending = $true }, @{ Expression = { Get-ReleasePublishedAt -Release $_ }; Descending = $true }
+      Sort-Object -Property @{ Expression = { Get-VersionObjectFromTag -Tag $_.tag_name }; Descending = $true }, @{ Expression = { Get-MaintenanceNumberFromTag -Tag $_.tag_name }; Descending = $true }, @{ Expression = { Get-ReleasePublishedAt -Release $_ }; Descending = $true }
   )
   if ($sorted.Count -eq 0) { return $null }
   return Select-FirstItem -Value $sorted

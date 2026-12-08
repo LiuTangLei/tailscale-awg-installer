@@ -7,7 +7,7 @@ A Tailscale fork with AmneziaWG and obfuscated QUIC transports. It works with th
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
 
-Version numbers follow upstream: fork `vX.Y.Z` is based on Tailscale `vX.Y.Z`; `-rN` identifies a fork maintenance release on that upstream version.
+Version numbers follow upstream: fork `vX.Y.Z` is based on Tailscale `vX.Y.Z`; `-rN` identifies a fork maintenance release on that upstream version. Installers rank `-rN` numerically and prefer the highest maintenance release for the same upstream version.
 This repository provides installation entry points and documentation. Core binaries are released by the [Tailscale fork](https://github.com/LiuTangLei/tailscale/releases), and router packages by the [router adaptation repository](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases).
 
 ## Features
@@ -36,7 +36,7 @@ This repository provides installation entry points and documentation. Core binar
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
 - Prefer to install by hand? See the [manual installation guide](doc/manual-install.md) for Linux, macOS, Windows, OpenWrt and mobile.
-- Desktop installers install the latest release on x86_64 / ARM64. Add `--version <tag>` (Windows: `-Version <tag>`) to pin a release. On Linux / macOS, `--uninstall` removes it.
+- Desktop installers install the latest release on x86_64 / ARM64; the Linux installer also supports 32-bit ARMv7 when the release publishes `linux-armv7` assets. Add `--version <tag>` (Windows: `-Version <tag>`) to pin a release, including a maintenance tag such as `v1.106.4-r2`. On Linux / macOS, `--uninstall` removes it.
 - macOS uses the CLI/utun daemon; moving from Tailscale.app requires signing in again.
 - The Windows GUI must match the fork's base Tailscale version.
 - iOS needs TrollStore or a Packet Tunnel entitlement; the IPA is not App Store signed.

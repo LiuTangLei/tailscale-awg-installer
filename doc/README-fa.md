@@ -7,7 +7,7 @@
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
 
-شماره نسخه‌ها با upstream یکسان است: فورک `vX.Y.Z` بر پایه Tailscale `vX.Y.Z` است.
+شماره نسخه‌ها با upstream یکسان است: فورک `vX.Y.Z` بر پایه Tailscale `vX.Y.Z` است و `-rN` نسخه نگهداری فورک روی همان نسخه upstream را نشان می‌دهد. نصب‌کننده‌ها `-rN` را عددی مقایسه می‌کنند و بالاترین نسخه نگهداری را برای همان نسخه upstream ترجیح می‌دهند.
 
 ## قابلیت‌ها
 
@@ -35,7 +35,7 @@
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
 - نصب دستی برای Linux، macOS، Windows، OpenWrt و موبایل: [manual installation guide](manual-install.md) (به انگلیسی).
-- نصب‌کننده‌های دسکتاپ آخرین نسخه را روی x86_64 / ARM64 نصب می‌کنند. برای تثبیت نسخه `--version <tag>` (در Windows: `-Version <tag>`) را اضافه کنید. در Linux / macOS، `--uninstall` آن را حذف می‌کند.
+- نصب‌کننده‌های دسکتاپ آخرین نسخه را روی x86_64 / ARM64 نصب می‌کنند؛ نصب‌کننده Linux وقتی Release منابع `linux-armv7` را منتشر کند از ARMv7 32-bit هم پشتیبانی می‌کند. برای تثبیت نسخه `--version <tag>` (در Windows: `-Version <tag>`) را اضافه کنید، از جمله نسخه نگهداری مانند `v1.106.4-r2`. در Linux / macOS، `--uninstall` آن را حذف می‌کند.
 - macOS از سرویس CLI/utun استفاده می‌کند؛ انتقال از Tailscale.app نیاز به ورود مجدد دارد.
 - رابط گرافیکی Windows باید با نسخه پایه Tailscale این فورک یکسان باشد.
 - iOS به TrollStore یا مجوز Packet Tunnel نیاز دارد؛ IPA برای App Store امضا نشده است.

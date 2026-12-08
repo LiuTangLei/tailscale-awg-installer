@@ -340,14 +340,40 @@ version_parts() {
 	return 1
 }
 
+maintenance_number() {
+	local tag="$1"
+	if [[ ${tag} =~ -r([0-9]+)$ ]]; then
+		printf '%s\n' "${BASH_REMATCH[1]}"
+	else
+		printf '0\n'
+	fi
+}
+
 tag_is_newer_than() {
 	local candidate="$1" current="$2"
 	local c_major c_minor c_patch cur_major cur_minor cur_patch
+	local c_maintenance cur_maintenance
 	if ! read -r c_major c_minor c_patch < <(version_parts "${candidate}"); then return 1; fi
 	if ! read -r cur_major cur_minor cur_patch < <(version_parts "${current}"); then return 0; fi
+	c_maintenance=$(maintenance_number "${candidate}")
+	cur_maintenance=$(maintenance_number "${current}")
 	if ((c_major != cur_major)); then ((c_major > cur_major)); return; fi
 	if ((c_minor != cur_minor)); then ((c_minor > cur_minor)); return; fi
-	((c_patch > cur_patch))
+	if ((c_patch != cur_patch)); then ((c_patch > cur_patch)); return; fi
+	((10#${c_maintenance} > 10#${cur_maintenance}))
+}
+
+# Only the Linux armv7 generation is published as a generic core asset. Do not
+# map armv6, armv8 (32-bit userland on a 64-bit kernel), or other ARM variants:
+# the linux-armv7 binaries are not safe to run on those generations.
+release_platform_for_arch() {
+	local arch="$1"
+	case "${arch}" in
+	x86_64 | amd64) printf '%s\n' "linux-amd64" ;;
+	aarch64 | arm64) printf '%s\n' "linux-arm64" ;;
+	armv7*) printf '%s\n' "linux-armv7" ;;
+	*) return 1 ;;
+	esac
 }
 
 version_at_least() {
@@ -674,7 +700,7 @@ detect_system() {
 		fi
 	fi
 
-	log B "Platform: linux-$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+	log B "Platform: linux-$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/;s/^armv7.*/armv7/')"
 	log B "Distribution: ${DISTRO}${PACKAGE_MANAGER:+ (${PACKAGE_MANAGER})}"
 }
 
@@ -730,6 +756,14 @@ verify_binary() {
 		elif [[ ${current_arch} == "aarch64" && ! ${file_type} =~ (aarch64|ARM.*64) ]]; then
 			log R "Architecture mismatch: ${name} is not ARM64"
 			return 1
+		elif [[ ${current_arch} == armv7* ]]; then
+			# The generic linux-armv7 asset is 32-bit ARM EABI. Reject ARM64 and
+			# older/newer 32-bit generations that need a different core build.
+			if [[ ! ${file_type} =~ ELF.*32-bit ]] || [[ ! ${file_type} =~ ARM ]] ||
+				[[ ${file_type} == *aarch64* || ${file_type} == *AArch64* ]]; then
+				log R "Architecture mismatch: ${name} is not 32-bit ARMv7"
+				return 1
+			fi
 		fi
 	fi
 
@@ -785,6 +819,22 @@ release_asset_sha256() {
 				exit
 			}
 		}
+	'
+}
+
+release_has_asset() {
+	local metadata="$1" wanted="$2"
+	printf '%s\n' "${metadata}" | awk -v wanted="${wanted}" '
+		match($0, /"name"[[:space:]]*:[[:space:]]*"[^"]*"/) {
+			value = substr($0, RSTART, RLENGTH)
+			sub(/^[^:]*:[[:space:]]*"/, "", value)
+			sub(/"$/, "", value)
+			if (value == wanted) {
+				found = 1
+				exit
+			}
+		}
+		END { exit(found ? 0 : 1) }
 	'
 }
 
@@ -1171,14 +1221,10 @@ stage_release_binaries() {
 	local arch platform base_url tmp_dir ts_asset td_asset metadata=""
 	local ts_sha256="" td_sha256=""
 	arch=$(uname -m)
-	case "${arch}" in
-	x86_64 | amd64) platform="linux-amd64" ;;
-	aarch64 | arm64) platform="linux-arm64" ;;
-	*)
+	if ! platform=$(release_platform_for_arch "${arch}"); then
 		log R "Unsupported architecture: ${arch}"
 		return 1
-		;;
-	esac
+	fi
 
 	base_url="https://github.com/${REPO}/releases/download/${RELEASE_TAG}"
 	[[ -n ${MIRROR_PREFIX} ]] && base_url="${MIRROR_PREFIX}/${base_url}"
@@ -1190,6 +1236,17 @@ stage_release_binaries() {
 		return 1
 	fi
 	TMP_DIRS+=("${tmp_dir}")
+
+	# Fetch metadata for the exact pinned release before downloading. This
+	# both proves the maintenance artifact (for example -r2) exists and keeps
+	# the later digest check tied to that same tag instead of a base version.
+	metadata=$(fetch_release_metadata || true)
+	if [[ -n ${metadata} ]]; then
+		if ! release_has_asset "${metadata}" "${ts_asset}" || ! release_has_asset "${metadata}" "${td_asset}"; then
+			log R "Release ${RELEASE_TAG} does not publish ${ts_asset} and ${td_asset}"
+			return 1
+		fi
+	fi
 
 	log B "Downloading Amnezia-WG binaries..."
 
@@ -1219,7 +1276,6 @@ stage_release_binaries() {
 	# A downloaded program must not run before its trusted GitHub digest is
 	# checked. Older releases without a published digest retain the explicit
 	# format/version fallback for backward compatibility.
-	metadata=$(fetch_release_metadata || true)
 	if [[ -n ${metadata} ]]; then
 		if ! verify_release_digest "${tmp_dir}/tailscale" "${ts_asset}" "${metadata}"; then
 			return 1

@@ -5,11 +5,13 @@ on:
     paths:
       - install-windows.ps1
       - tests/install-windows-process-management.ps1
+      - tests/install-windows-release-selection.ps1
       - .github/workflows/windows-installer-tests.yml
   pull_request:
     paths:
       - install-windows.ps1
       - tests/install-windows-process-management.ps1
+      - tests/install-windows-release-selection.ps1
       - .github/workflows/windows-installer-tests.yml
   workflow_dispatch:
 
@@ -24,6 +26,12 @@ jobs:
       - name: Test with Windows PowerShell 5.1
         shell: powershell
         run: .\tests\install-windows-process-management.ps1
+      - name: Test release selection with Windows PowerShell 5.1
+        shell: powershell
+        run: .\tests\install-windows-release-selection.ps1
       - name: Test with PowerShell 7
         shell: pwsh
         run: .\tests\install-windows-process-management.ps1
+      - name: Test release selection with PowerShell 7
+        shell: pwsh
+        run: .\tests\install-windows-release-selection.ps1

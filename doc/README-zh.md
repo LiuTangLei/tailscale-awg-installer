@@ -7,7 +7,7 @@
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
 
-版本号与上游一致：fork `vX.Y.Z` 基于 Tailscale `vX.Y.Z`，`-rN` 表示同一上游版本的 fork 修订版。
+版本号与上游一致：fork `vX.Y.Z` 基于 Tailscale `vX.Y.Z`，`-rN` 表示同一上游版本的 fork 修订版。安装器会按数字比较 `-rN`，并优先选择同一上游版本中修订号最高的版本。
 本仓库提供安装入口和使用文档。核心二进制由 [Tailscale fork](https://github.com/LiuTangLei/tailscale/releases) 发布，路由器适配包由[路由器仓库](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases)发布。
 
 ## 功能
@@ -36,7 +36,7 @@
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
 - 需要手动安装？见 [手动安装教程](manual-install-zh.md)，涵盖 Linux、macOS、Windows、OpenWrt 和手机。
-- 桌面安装器默认安装最新版，支持 x86_64 / ARM64。指定版本加 `--version <tag>`（Windows 为 `-Version <tag>`）；Linux / macOS 卸载加 `--uninstall`。
+- 桌面安装器默认安装最新版，支持 x86_64 / ARM64；Linux 安装器在 Release 提供 `linux-armv7` 资源时也支持 32 位 ARMv7。指定版本加 `--version <tag>`（Windows 为 `-Version <tag>`），也可固定维护版本，例如 `v1.106.4-r2`；Linux / macOS 卸载加 `--uninstall`。
 - macOS 使用 CLI/utun 守护进程，从 Tailscale.app 迁移需要重新登录。
 - Windows GUI 必须与 fork 的基础 Tailscale 版本一致。
 - iOS 需要 TrollStore 或 Packet Tunnel 权限，IPA 不是 App Store 签名。

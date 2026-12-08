@@ -8,20 +8,20 @@ Manual installation replaces only the `tailscale` and `tailscaled` binaries. You
 
 ## Before you start
 
-Each [release](https://github.com/LiuTangLei/tailscale/releases/latest) provides standalone binaries for x86_64 (`amd64`) and ARM64 (`arm64`):
+Each [release](https://github.com/LiuTangLei/tailscale/releases/latest) provides standalone binaries for x86_64 (`amd64`) and ARM64 (`arm64`), plus generic Linux ARMv7 (`armv7`) when that release publishes it:
 
 | System | Files |
 | --- | --- |
-| Linux | `tailscale-linux-<arch>`, `tailscaled-linux-<arch>` |
+| Linux | `tailscale-linux-<arch>`, `tailscaled-linux-<arch>` (`amd64`, `arm64`, and `armv7` when published) |
 | macOS | `tailscale-darwin-<arch>`, `tailscaled-darwin-<arch>` |
 | Windows | `tailscale-windows-<arch>.exe`, `tailscaled-windows-<arch>.exe` |
 | All | `SHA256SUMS` (checksums for every file) |
 
-- Version numbers follow upstream: fork `vX.Y.Z` is based on Tailscale `vX.Y.Z`.
-- Links ending in `releases/latest/download/<file>` always point to the newest release. To pin a version, use `releases/download/vX.Y.Z/<file>` instead.
+- Version numbers follow upstream: fork `vX.Y.Z` is based on Tailscale `vX.Y.Z`; `-rN` is a fork maintenance release on that upstream version.
+- Links ending in `releases/latest/download/<file>` always point to the newest release. To pin a version, use `releases/download/<tag>/<file>`, where `<tag>` is `vX.Y.Z` or a maintenance tag such as `vX.Y.Z-rN`.
 - If GitHub is slow or blocked, put a mirror in front of every GitHub link, for example `https://ghfast.top/https://github.com/...`. See [GitHub mirrors](../README.md#github-mirrors).
 - Always check the binaries against `SHA256SUMS` before installing them.
-- Other Linux architectures (armv7, mips, riscv64 and so on) are covered by the [OpenWrt packages](#openwrt) and the [Docker image](../README.md#docker).
+- Other Linux architectures (armv6, mips, riscv64 and so on) are covered by the [OpenWrt packages](#openwrt) and the [Docker image](../README.md#docker).
 
 ## Linux
 
@@ -33,6 +33,7 @@ Commands are for a root shell or a user with `sudo`. Run all steps in the same t
 case "$(uname -m)" in
   x86_64|amd64) ARCH=amd64 ;;
   aarch64|arm64) ARCH=arm64 ;;
+  armv7l|armv7) ARCH=armv7 ;;
   *) echo "Unsupported architecture: $(uname -m)" ;;
 esac
 BASE=https://github.com/LiuTangLei/tailscale/releases/latest/download
@@ -287,8 +288,8 @@ $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $tag  = (Invoke-RestMethod https://api.github.com/repos/LiuTangLei/tailscale/releases/latest).tag_name
 # If api.github.com is unreachable, set the tag from the release page by hand, for example:
-# $tag = 'v1.104.6'
-$ver  = $tag.TrimStart('v')
+# $tag = 'v1.106.4-r2'
+$ver  = [regex]::Match($tag, '^v?(\d+\.\d+\.\d+)').Groups[1].Value
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
 $base = "https://github.com/LiuTangLei/tailscale/releases/download/$tag"
 # With a mirror:

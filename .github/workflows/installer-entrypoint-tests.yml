@@ -5,13 +5,17 @@ on:
     paths:
       - install.sh
       - install-linux.sh
+      - install-macos.sh
       - tests/install-entrypoint.sh
+      - tests/install-release-selection.sh
       - .github/workflows/installer-entrypoint-tests.yml
   pull_request:
     paths:
       - install.sh
       - install-linux.sh
+      - install-macos.sh
       - tests/install-entrypoint.sh
+      - tests/install-release-selection.sh
       - .github/workflows/installer-entrypoint-tests.yml
 
 permissions:
@@ -23,6 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash -n install-linux.sh
+      - run: bash -n install-macos.sh
+      - name: Test release selection and maintenance pinning offline
+        run: bash tests/install-release-selection.sh
       - name: Test ASUS routing and download failures without networking
         run: >-
           docker run --rm --network none --read-only --tmpfs /tmp:rw,exec --tmpfs /jffs
