@@ -2,7 +2,7 @@
 
 [English](../README.md) · [中文](README-zh.md) · [فارسی](README-fa.md) · [Релизы](https://github.com/LiuTangLei/tailscale/releases/latest)
 
-**Current release: v1.104.7** — desktop, Docker, OpenWrt, ASUS, Android and AwgScale.
+**Current desktop/server release: [v1.106.4-r1](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r1).** Router and mobile clients are released separately in the repositories below.
 Форк Tailscale с транспортами AmneziaWG и обфусцированным QUIC. Работает с официальным control plane Tailscale и с Headscale и ведёт себя как обычный Tailscale, пока вы не выберете другой транспорт.
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
@@ -30,7 +30,7 @@
 | Docker | `ltlei/tailscale-awg:latest` ([см. ниже](#docker)) | [![docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=)](https://hub.docker.com/r/ltlei/tailscale-awg/tags) |
 | OpenWrt | [Установщик, пакеты и репозиторий](https://github.com/LiuTangLei/openwrt-tailscale-awg) | [![openwrt](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
 | ASUS / Merlin | [Установка одной командой](../README.md#asus-stock--merlin) | [![asus](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
-| MikroTik RouterOS (ARMv7) | [Установка на USB одной командой в WebFig или WinBox](../mikrotik/README.md) | v1.104.7 · Экспериментальная сборка сообщества |
+| MikroTik RouterOS (ARMv7) | [Установка на USB одной командой в WebFig или WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/main/mikrotik/README.md) | [v1.106.4-r1](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r1) |
 | Android | [Подписанный APK](https://github.com/LiuTangLei/tailscale-android/releases/latest) | [![android](https://img.shields.io/github/v/release/LiuTangLei/tailscale-android?label=)](https://github.com/LiuTangLei/tailscale-android/releases/latest) |
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
@@ -93,7 +93,7 @@ tailscale up
 
 ## Docker
 
-Используйте [docker-compose.yml](../docker-compose.yml) с образом `ltlei/tailscale-awg:latest` или `:v1.104` (следует за последним патч-релизом). Доступны amd64, arm64, arm/v7 и 386.
+Используйте [docker-compose.yml](../docker-compose.yml) с образом `ltlei/tailscale-awg:latest` или `:v1.106` (следует за последним патч-релизом). Доступны amd64, arm64, arm/v7 и 386.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/docker-compose.yml

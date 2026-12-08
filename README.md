@@ -2,12 +2,13 @@
 
 [中文](doc/README-zh.md) · [فارسی](doc/README-fa.md) · [Русский](doc/README-ru.md) · [Releases](https://github.com/LiuTangLei/tailscale/releases/latest)
 
-**Current release: v1.104.7** — desktop, Docker, OpenWrt, ASUS, Android and AwgScale.
+**Current desktop/server release: [v1.106.4-r1](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r1).** Router and mobile clients are released separately in the repositories below.
 A Tailscale fork with AmneziaWG and obfuscated QUIC transports. It works with the official Tailscale control plane and Headscale, and behaves like standard Tailscale until you choose another transport.
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
 
-Version numbers follow upstream: fork `vX.Y.Z` is based on Tailscale `vX.Y.Z`.
+Version numbers follow upstream: fork `vX.Y.Z` is based on Tailscale `vX.Y.Z`; `-rN` identifies a fork maintenance release on that upstream version.
+This repository provides installation entry points and documentation. Core binaries are released by the [Tailscale fork](https://github.com/LiuTangLei/tailscale/releases), and router packages by the [router adaptation repository](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases).
 
 ## Features
 
@@ -30,7 +31,7 @@ Version numbers follow upstream: fork `vX.Y.Z` is based on Tailscale `vX.Y.Z`.
 | Docker | `ltlei/tailscale-awg:latest` ([see below](#docker)) | [![docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=)](https://hub.docker.com/r/ltlei/tailscale-awg/tags) |
 | OpenWrt | [Installer, packages and feed](https://github.com/LiuTangLei/openwrt-tailscale-awg) | [![openwrt](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
 | ASUS stock / Merlin | [One-command installer](#asus-stock--merlin) | [![asus](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
-| MikroTik RouterOS (ARMv7) | [One-line USB setup in WebFig or WinBox](mikrotik/README.md) | v1.106.4 · Experimental ARMv7 build |
+| MikroTik RouterOS (ARMv7) | [One-line USB setup in WebFig or WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/main/mikrotik/README.md) | [v1.106.4-r1 router package](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r1) |
 | Android | [Signed APK](https://github.com/LiuTangLei/tailscale-android/releases/latest) | [![android](https://img.shields.io/github/v/release/LiuTangLei/tailscale-android?label=)](https://github.com/LiuTangLei/tailscale-android/releases/latest) |
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
@@ -105,7 +106,7 @@ For Headscale: `tailscale up --login-server https://your-headscale-domain`.
 
 ## Docker
 
-Use [docker-compose.yml](docker-compose.yml) with `ltlei/tailscale-awg:latest` or `:v1.104` (follows the latest patch release). Images are available for amd64, arm64, arm/v7 and 386.
+Use [docker-compose.yml](docker-compose.yml) with `ltlei/tailscale-awg:latest` or `:v1.106` (follows the latest patch release). Images are available for amd64, arm64, arm/v7 and 386.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/docker-compose.yml

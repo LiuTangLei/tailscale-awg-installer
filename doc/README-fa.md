@@ -2,7 +2,7 @@
 
 [English](../README.md) · [中文](README-zh.md) · [Русский](README-ru.md) · [انتشارها](https://github.com/LiuTangLei/tailscale/releases/latest)
 
-**Current release: v1.104.7** — desktop, Docker, OpenWrt, ASUS, Android and AwgScale.
+**Current desktop/server release: [v1.106.4-r1](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r1).** Router and mobile clients are released separately in the repositories below.
 یک فورک Tailscale با ترابری‌های AmneziaWG و QUIC مبهم‌سازی‌شده. با control plane رسمی Tailscale و Headscale کار می‌کند و تا زمانی که ترابری دیگری انتخاب نکنید، مانند Tailscale استاندارد رفتار می‌کند.
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
@@ -30,7 +30,7 @@
 | Docker | `ltlei/tailscale-awg:latest` ([پایین‌تر](#docker)) | [![docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=)](https://hub.docker.com/r/ltlei/tailscale-awg/tags) |
 | OpenWrt | [نصب‌کننده، بسته‌ها و مخزن](https://github.com/LiuTangLei/openwrt-tailscale-awg) | [![openwrt](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
 | ASUS / Merlin | [نصب با یک فرمان](../README.md#asus-stock--merlin) | [![asus](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
-| MikroTik RouterOS (ARMv7) | [نصب روی USB با یک فرمان در WebFig یا WinBox](../mikrotik/README.md) | v1.104.7 · نسخهٔ آزمایشی جامعه |
+| MikroTik RouterOS (ARMv7) | [نصب روی USB با یک فرمان در WebFig یا WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/main/mikrotik/README.md) | [v1.106.4-r1](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r1) |
 | Android | [APK امضاشده](https://github.com/LiuTangLei/tailscale-android/releases/latest) | [![android](https://img.shields.io/github/v/release/LiuTangLei/tailscale-android?label=)](https://github.com/LiuTangLei/tailscale-android/releases/latest) |
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
@@ -93,7 +93,7 @@ tailscale up
 
 ## Docker
 
-از [docker-compose.yml](../docker-compose.yml) با `ltlei/tailscale-awg:latest` یا `:v1.104` (همیشه آخرین نسخه وصله) استفاده کنید. ایمیج‌ها برای amd64، arm64، arm/v7 و 386 موجودند.
+از [docker-compose.yml](../docker-compose.yml) با `ltlei/tailscale-awg:latest` یا `:v1.106` (همیشه آخرین نسخه وصله) استفاده کنید. ایمیج‌ها برای amd64، arm64، arm/v7 و 386 موجودند.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/docker-compose.yml

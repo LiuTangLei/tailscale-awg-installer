@@ -2,12 +2,13 @@
 
 [English](../README.md) · [فارسی](README-fa.md) · [Русский](README-ru.md) · [下载](https://github.com/LiuTangLei/tailscale/releases/latest)
 
-**当前版本：v1.104.7**，覆盖桌面、Docker、OpenWrt、华硕、Android 和 AwgScale。
+**当前桌面／服务端版本：[v1.106.4-r1](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r1)。** 路由器和移动端在下表对应仓库中独立发布。
 带 AmneziaWG 与 QUIC 混淆传输的 Tailscale fork，兼容官方 Tailscale 控制端和 Headscale。在你切换传输之前，行为与标准 Tailscale 一致。
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
 
-版本号与上游一致：fork `vX.Y.Z` 基于 Tailscale `vX.Y.Z`。
+版本号与上游一致：fork `vX.Y.Z` 基于 Tailscale `vX.Y.Z`，`-rN` 表示同一上游版本的 fork 修订版。
+本仓库提供安装入口和使用文档。核心二进制由 [Tailscale fork](https://github.com/LiuTangLei/tailscale/releases) 发布，路由器适配包由[路由器仓库](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases)发布。
 
 ## 功能
 
@@ -30,7 +31,7 @@
 | Docker | `ltlei/tailscale-awg:latest`（[见下文](#docker)） | [![docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=)](https://hub.docker.com/r/ltlei/tailscale-awg/tags) |
 | OpenWrt | [安装器、软件包与软件源](https://github.com/LiuTangLei/openwrt-tailscale-awg) | [![openwrt](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
 | 华硕原厂 / 梅林 | [一键安装与管理](#华硕原厂--梅林) | [![asus](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
-| MikroTik RouterOS (ARMv7) | [在 WebFig 或 WinBox 中用一条命令安装到 USB 存储设备](../mikrotik/README.md) | v1.106.4 · ARMv7 实验版 |
+| MikroTik RouterOS (ARMv7) | [在 WebFig 或 WinBox 中用一条命令安装到 USB 存储设备](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/main/mikrotik/README.md) | [v1.106.4-r1 路由器包](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r1) |
 | Android | [签名 APK](https://github.com/LiuTangLei/tailscale-android/releases/latest) | [![android](https://img.shields.io/github/v/release/LiuTangLei/tailscale-android?label=)](https://github.com/LiuTangLei/tailscale-android/releases/latest) |
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
@@ -105,7 +106,7 @@ Headscale 改用：`tailscale up --login-server https://你的域名`。
 
 ## Docker
 
-使用 [docker-compose.yml](../docker-compose.yml)，镜像为 `ltlei/tailscale-awg:latest` 或 `:v1.104`（自动跟随最新补丁版），支持 amd64、arm64、arm/v7、386。
+使用 [docker-compose.yml](../docker-compose.yml)，镜像为 `ltlei/tailscale-awg:latest` 或 `:v1.106`（自动跟随最新补丁版），支持 amd64、arm64、arm/v7、386。
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/docker-compose.yml

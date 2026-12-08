@@ -1,3 +1,0 @@
-*.sh text eol=lf
-Dockerfile text eol=lf
-*.rsc text eol=lf
