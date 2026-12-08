@@ -1,7 +1,6 @@
 # Offline regression checks for Windows release selection and maintenance pinning.
 # The installer is parsed and only the selected helper functions are imported, so
 # no download or system change happens here.
-Set-StrictMode -Version Latest
 [CmdletBinding()]
 param(
   [string]$InstallerPath = (Join-Path (Split-Path -Parent $PSScriptRoot) 'install-windows.ps1')
