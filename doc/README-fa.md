@@ -22,6 +22,8 @@
 
 ## نصب
 
+در Linux و macOS به `jq` نیاز دارید. حتی برای نسخهٔ مشخص، اتصال مستقیم به `api.github.com` ضروری است. اگر برچسب اشتباه باشد یا یکی از دو هش SHA-256 در دسترس نباشد نصب متوقف می‌شود.
+
 | پلتفرم | نصب / دانلود | نسخه |
 | --- | --- | --- |
 | Linux | `curl -fsSL https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \| bash` | [![release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=)](https://github.com/LiuTangLei/tailscale/releases/latest) |
@@ -43,17 +45,17 @@
 
 ## آینه‌های GitHub
 
-اگر GitHub کند یا مسدود است، پیشوند آینه را قبل از آدرس اسکریپت بگذارید و همان پیشوند را به نصب‌کننده بدهید. Linux و macOS از `--mirror` و Windows از `-MirrorPrefix` یا متغیر محیطی `MIRROR_PREFIX` استفاده می‌کنند.
+اسکریپت را مستقیماً از GitHub بگیرید. برای دانلود فایل‌های بررسی‌شده در Linux و macOS از `--mirror` و در Windows از `-MirrorPrefix` استفاده کنید.
 
 ```bash
 # macOS: install-linux.sh را با install-macos.sh جایگزین کنید
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \
+curl -fsSL https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \
   | bash -s -- --mirror https://ghfast.top
 ```
 
 ```powershell
 $m = 'https://ghfast.top'
-$code = (iwr -useb "$m/https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-windows.ps1").Content
+$code = (iwr -useb "https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-windows.ps1").Content
 & ([scriptblock]::Create($code)) -MirrorPrefix $m
 ```
 
@@ -61,10 +63,8 @@ $code = (iwr -useb "$m/https://raw.githubusercontent.com/LiuTangLei/tailscale-aw
 | --- | --- |
 | `https://ghfast.top` | پیش‌فرض نصب‌کننده OpenWrt |
 | `https://gh-proxy.org` | مورد استفاده نصب‌کننده OpenWrt |
-| `https://gh-proxy.com` | GitHub API را هم پروکسی می‌کند |
 | آینه شخصی | هر پروکسی با قالب `https://<mirror>/https://github.com/...`، مثلاً [gh-proxy](https://github.com/hunshcn/gh-proxy) روی Cloudflare Workers یا Docker |
 
-- نصب‌کننده آخرین نسخه را از `api.github.com` می‌گیرد؛ ابتدا مستقیم و سپس از طریق آینه. بیشتر آینه‌ها API را پروکسی نمی‌کنند؛ اگر این کار ناموفق بود، از `gh-proxy.com` استفاده کنید یا `--version <tag>` را با نسخه نشان‌داده‌شده در نشان بالا اضافه کنید.
 - آینه‌های عمومی سرویس‌های شخص ثالث هستند و ممکن است تغییر کنند یا از دسترس خارج شوند. برای سیستم‌های مهم از آینه شخصی استفاده کنید.
 - OpenWrt: نصب‌کننده این آینه‌ها را خودکار امتحان می‌کند؛ برای آینه شخصی از `install.sh --custom-proxy` استفاده کنید.
 

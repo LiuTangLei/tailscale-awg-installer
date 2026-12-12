@@ -38,6 +38,8 @@ function Import-InstallerFunction([string]$Name) {
 }
 
 foreach ($name in @(
+    'Get-VerifiedReleaseAsset',
+    'Assert-ReleaseDigest',
     'Get-OfficialVersionFromTag',
     'Get-VersionObjectFromTag',
     'Get-MaintenanceNumberFromTag',
@@ -116,5 +118,26 @@ $sameMaintenance = @(
 )
 $selected = Select-HighestVersionRelease -Releases $sameMaintenance -Prerelease $false
 Assert-Equal ($selected.published_at.Ticks) (([datetime]'2026-02-01T00:00:00').Ticks) 'publication tie-breaker'
+
+function Write-Ok([string]$Message) {}
+function Assert-Rejected([scriptblock]$Action) {
+  try { & $Action } catch { return }
+  throw "Invalid release accepted by $Action"
+}
+$asset = [pscustomobject]@{name='tailscale-windows-amd64.exe'; digest='sha256:' + (Get-FileHash $resolvedInstallerPath -Algorithm SHA256).Hash}
+$release = [pscustomobject]@{tag_name='v1.106.4-r2'; assets=@($asset)}
+$verified = Get-VerifiedReleaseAsset $release 'v1.106.4-r2' $asset.name
+Assert-ReleaseDigest $resolvedInstallerPath $verified.name $verified.digest
+Assert-Rejected { Assert-ReleaseDigest $resolvedInstallerPath $asset.name ('sha256:' + ('0' * 64)) }
+Assert-Rejected { Get-VerifiedReleaseAsset $release 'v1.106.4-r1' $asset.name }
+Assert-Rejected { Get-VerifiedReleaseAsset $release 'v1.106.4-r2' 'tailscale-windows-arm64.exe' }
+$release.assets = @($asset, $asset)
+Assert-Rejected { Get-VerifiedReleaseAsset $release 'v1.106.4-r2' $asset.name }
+$release.assets = @($asset)
+foreach ($bad in @('', $null, 'sha256:bad', ($verified.digest + [char]10))) {
+  $asset.digest = $bad
+  Assert-Rejected { Get-VerifiedReleaseAsset $release 'v1.106.4-r2' $asset.name }
+  Assert-Rejected { Assert-ReleaseDigest $resolvedInstallerPath $asset.name $bad }
+}
 
 Write-Host 'All Windows release selection and maintenance pinning checks passed.'

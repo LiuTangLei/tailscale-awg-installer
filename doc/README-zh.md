@@ -23,6 +23,8 @@
 
 ## 安装
 
+Linux 和 macOS 安装前请准备好 `jq`。即使指定版本，也需直连 `api.github.com` 核对完整标签和两个程序的 SHA-256。摘要缺失或标签不符就会停止安装。
+
 | 平台 | 安装 / 下载 | 版本 |
 | --- | --- | --- |
 | Linux | `curl -fsSL https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \| bash` | [![release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=)](https://github.com/LiuTangLei/tailscale/releases/latest) |
@@ -47,26 +49,30 @@
 SSH 登录路由器，以 root 执行：
 
 ```sh
-curl -fsSL https://gh-proxy.org/https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install.sh | /bin/sh
+# GitHub 直连
+curl -fsSL https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest/download/install-asus.sh -o /tmp/install-asus.sh && /bin/sh /tmp/install-asus.sh
+
+# ASUS
+curl -fsSL https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install.sh -o /tmp/install.sh && /bin/sh /tmp/install.sh --mirror https://gh-proxy.org
 ```
 
-入口自动识别华硕固件，转到[华硕专用安装器及中文菜单](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/main/asus/README.md)。重复执行即可登录、配置 AWG/QUIC、查看状态和日志、更新或回滚，下载自动切换镜像。请使用完整的 `/bin/sh`，华硕固件的裸 `sh` 命令可能是其他工具；不需要 Bash 或 USB。
+安装器会先检查 CPU、内核版本、启动脚本钩子和剩余空间，再自动切换镜像下载压缩包并打开[华硕中文管理菜单](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/main/asus/README.md)。安装完成后，随时可离线执行 `/jffs/addons/tailscale-awg/tailscale-asus menu` 重新打开菜单，进行登录、配置 AWG/QUIC、查看状态和日志、更新或回滚。请务必使用完整的 `/bin/sh`（华硕原厂固件的 `/usr/sbin/sh` 可能是硬件调试工具）；不需要 Bash 或 USB。
 
-支持 ARM64 / ARMv7、Linux 3.2 及以上，已在 ET12 原厂和 ET8 梅林验证。压缩文件留在 JFFS，程序解压到内存运行。梅林按需启用 JFFS 自定义脚本；原厂需已有 fwtool custom-init 或 Entware 启动环境，安装器不修改固件分区。无人值守安装可将命令末尾改为 `/bin/sh -s -- --no-menu`。
+支持 ARM64 / ARMv7、Linux 3.2 及以上，已在 ET12 原厂和 ET8 梅林验证。压缩文件留在 JFFS，程序解压到内存运行。梅林按需启用 JFFS 自定义脚本；原厂需已有 fwtool custom-init 或 Entware 启动环境，安装器不修改固件分区。无人值守安装可在末尾加 `--no-menu`，例如 `/bin/sh /tmp/install-asus.sh --no-menu`。`--mirror https://你的镜像` 只用于优先下载有固定 SHA-256 校验的管理脚本、清单和安装包，不会用来提供以 root 执行的脚本。如果菜单无法直连 GitHub 更新，请在可信电脑上下载官方脚本并传到路由器。
 
 ## GitHub 镜像
 
-GitHub 访问慢或不可用时，在脚本地址前加镜像前缀，并把同一前缀传给安装器。Linux / macOS 用 `--mirror`，Windows 用 `-MirrorPrefix` 或环境变量 `MIRROR_PREFIX`。
+请直接从 GitHub 获取安装脚本。Linux 和 macOS 用 `--mirror`，Windows 用 `-MirrorPrefix` 加速下载需要校验的文件。
 
 ```bash
 # macOS 把 install-linux.sh 换成 install-macos.sh
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \
+curl -fsSL https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \
   | bash -s -- --mirror https://ghfast.top
 ```
 
 ```powershell
 $m = 'https://ghfast.top'
-$code = (iwr -useb "$m/https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-windows.ps1").Content
+$code = (iwr -useb "https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-windows.ps1").Content
 & ([scriptblock]::Create($code)) -MirrorPrefix $m
 ```
 
@@ -74,12 +80,10 @@ $code = (iwr -useb "$m/https://raw.githubusercontent.com/LiuTangLei/tailscale-aw
 | --- | --- |
 | `https://ghfast.top` | OpenWrt 安装器默认镜像 |
 | `https://gh-proxy.org` | OpenWrt 安装器备用镜像 |
-| `https://gh-proxy.com` | 同时代理 GitHub API |
 | 自建 | 任何支持 `https://<镜像>/https://github.com/...` 格式的代理，例如用 Cloudflare Workers 或 Docker 自建 [gh-proxy](https://github.com/hunshcn/gh-proxy) |
 
-- 安装器通过 `api.github.com` 获取最新版本，先直连，失败再走镜像。多数镜像不代理 API；查询失败时改用 `gh-proxy.com`，或按上方徽章显示的版本加 `--version <tag>`。
 - 公共镜像由第三方运营，可能变更或失效；重要机器建议使用自建镜像。
-- OpenWrt、华硕安装器会自动尝试下载镜像；OpenWrt 自建镜像用 `install.sh --custom-proxy`。
+- OpenWrt、华硕安装器会自动尝试下载镜像；OpenWrt 自建镜像用 `install.sh --custom-proxy`，华硕用 `--mirror https://<镜像>`（或环境变量 `TS_ASUS_MIRROR`），仅用于有固定校验值的下载。
 
 ## 连接与配置
 

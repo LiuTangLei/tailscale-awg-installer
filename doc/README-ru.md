@@ -22,6 +22,8 @@
 
 ## Установка
 
+Для Linux и macOS нужен `jq`. Даже с указанным тегом необходим прямой доступ к `api.github.com`. Установка прерывается при несовпадении тега или отсутствии одной из двух контрольных сумм SHA-256.
+
 | Платформа | Установка / загрузка | Версия |
 | --- | --- | --- |
 | Linux | `curl -fsSL https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \| bash` | [![release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=)](https://github.com/LiuTangLei/tailscale/releases/latest) |
@@ -43,17 +45,17 @@
 
 ## Зеркала GitHub
 
-Если GitHub работает медленно или заблокирован, добавьте префикс зеркала к адресу скрипта и передайте тот же префикс установщику. Linux и macOS используют `--mirror`, Windows — `-MirrorPrefix` или переменную окружения `MIRROR_PREFIX`.
+Загрузите скрипт напрямую с GitHub. Для ускорения загрузки проверяемых файлов используйте `--mirror` в Linux и macOS или `-MirrorPrefix` в Windows.
 
 ```bash
 # macOS: замените install-linux.sh на install-macos.sh
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \
+curl -fsSL https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \
   | bash -s -- --mirror https://ghfast.top
 ```
 
 ```powershell
 $m = 'https://ghfast.top'
-$code = (iwr -useb "$m/https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-windows.ps1").Content
+$code = (iwr -useb "https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-windows.ps1").Content
 & ([scriptblock]::Create($code)) -MirrorPrefix $m
 ```
 
@@ -61,10 +63,8 @@ $code = (iwr -useb "$m/https://raw.githubusercontent.com/LiuTangLei/tailscale-aw
 | --- | --- |
 | `https://ghfast.top` | Используется по умолчанию в установщике OpenWrt |
 | `https://gh-proxy.org` | Используется установщиком OpenWrt |
-| `https://gh-proxy.com` | Проксирует и GitHub API |
 | Своё | Любой прокси формата `https://<зеркало>/https://github.com/...`, например собственный [gh-proxy](https://github.com/hunshcn/gh-proxy) на Cloudflare Workers или в Docker |
 
-- Установщик определяет последний релиз через `api.github.com` — сначала напрямую, затем через зеркало. Большинство зеркал не проксирует API; если запрос не удался, используйте `gh-proxy.com` или добавьте `--version <tag>` с версией из бейджа выше.
 - Публичные зеркала — сторонние сервисы, они могут измениться или перестать работать. Для важных машин используйте своё зеркало.
 - OpenWrt: установщик сам перебирает эти зеркала; для своего используйте `install.sh --custom-proxy`.
 

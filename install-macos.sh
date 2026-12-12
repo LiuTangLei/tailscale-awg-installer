@@ -91,27 +91,7 @@ check_root() {
 }
 
 extract_release_tags_by_prerelease() {
-	local prerelease_value="$1"
-	awk -v wanted="${prerelease_value}" '
-		{
-			line = $0
-			while (match(line, /"(tag_name|prerelease)"[[:space:]]*:[[:space:]]*("[^"]*"|true|false)/)) {
-				token = substr(line, RSTART, RLENGTH)
-				if (token ~ /^"tag_name"/) {
-					value = token
-					sub(/.*:[[:space:]]*"/, "", value)
-					sub(/"$/, "", value)
-					tag = value
-				} else {
-					value = token
-					sub(/.*:[[:space:]]*/, "", value)
-					if (tag != "" && value == wanted) print tag
-					tag = ""
-				}
-				line = substr(line, RSTART + RLENGTH)
-			}
-		}
-	'
+	jq -r --argjson pre "$1" '.[] | select(.prerelease == $pre) | .tag_name | strings'
 }
 
 version_parts() {
@@ -1174,47 +1154,25 @@ verify_downloaded_binary() {
 }
 
 release_asset_sha256() {
-	local metadata="$1" wanted="$2"
-	printf '%s\n' "${metadata}" | awk -v wanted="${wanted}" '
-		match($0, /"name"[[:space:]]*:[[:space:]]*"[^"]*"/) {
-			value = substr($0, RSTART, RLENGTH)
-			sub(/^[^:]*:[[:space:]]*"/, "", value)
-			sub(/"$/, "", value)
-			asset = value
-		}
-		match($0, /"digest"[[:space:]]*:[[:space:]]*"sha256:[0-9a-fA-F]+"/) {
-			value = substr($0, RSTART, RLENGTH)
-			sub(/^.*sha256:/, "", value)
-			sub(/"$/, "", value)
-			if (asset == wanted) {
-				print tolower(value)
-				exit
-			}
-		}
-	'
+	# Match one release, one exact filename and a complete digest.
+	printf '%s\n' "$1" | jq -ers --arg asset "$2" --arg tag "$3" '
+		select(length == 1) | .[0] | select(.tag_name == $tag)
+		| [.assets[] | select(.name == $asset)] | select(length == 1)
+		| .[0].digest | strings | select(length == 71 and test("^sha256:[0-9a-fA-F]{64}$"))
+		| .[7:] | ascii_downcase'
 }
 
 fetch_api_url() {
-	local api_url="$1" response=""
-	response=$(curl -fsSL --max-time 20 "${api_url}" 2>/dev/null || true)
-	if [[ -z ${response} && -n ${MIRROR_PREFIX} ]]; then
-		response=$(curl -fsSL --max-time 20 "${MIRROR_PREFIX}/${api_url}" 2>/dev/null || true)
-	fi
-	[[ -n ${response} ]] || return 1
-	printf '%s\n' "${response}"
+	curl -fsSL --proto '=https' --proto-redir '=https' --max-time 20 "$1"
 }
 
 fetch_release_metadata() {
-	curl -fsSL --max-time 20 "https://api.github.com/repos/${REPO}/releases/tags/${VERSION}" 2>/dev/null
+	fetch_api_url "https://api.github.com/repos/${REPO}/releases/tags/${VERSION}"
 }
 
 verify_release_digest() {
-	local file="$1" asset="$2" metadata="$3" expected="" actual=""
-	expected=$(release_asset_sha256 "${metadata}" "${asset}" || true)
-	if [[ -z ${expected} ]]; then
-		warn "No GitHub SHA-256 digest is published for ${asset}; falling back to Mach-O, architecture, and version validation"
-		return 0
-	fi
+	local file="$1" asset="$2" expected="$3" actual=""
+	[[ ${expected} =~ ^[0-9a-f]{64}$ ]] || return 1
 	actual=$(shasum -a 256 "${file}" | awk '{print $1}' | tr '[:upper:]' '[:lower:]')
 	if [[ ${actual} != "${expected}" ]]; then
 		err "SHA-256 mismatch for ${asset}"
@@ -1249,7 +1207,7 @@ install_binaries() {
 				tag=$(printf '%s\n' "${response}" | extract_release_tags_by_prerelease "false" | select_highest_version_tag)
 			fi
 		else
-			tag=$(fetch_api_url "https://api.github.com/repos/${REPO}/releases/latest" | grep '"tag_name"' | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/' | head -n1 || true)
+			tag=$(fetch_api_url "https://api.github.com/repos/${REPO}/releases/latest" | jq -er '.tag_name | strings' || true)
 		fi
 		[[ -z ${tag} ]] && {
 			err "Failed to resolve latest release"
@@ -1272,6 +1230,12 @@ install_binaries() {
 	local ts="tailscale-${platform}"
 	local tsd="tailscaled-${platform}"
 	local tmp metadata="" expected_version="" ts_version="" tsd_version=""
+	if ! metadata=$(fetch_release_metadata) ||
+		! VERIFIED_TS_SHA256=$(release_asset_sha256 "${metadata}" "${ts}" "${VERSION}") ||
+		! VERIFIED_TSD_SHA256=$(release_asset_sha256 "${metadata}" "${tsd}" "${VERSION}"); then
+		err "Cannot verify both GitHub asset digests for ${VERSION}. Installation stopped."
+		return 1
+	fi
 	tmp=$(mktemp -d)
 	TEMP_DIRS+=("${tmp}")
 	info "Downloading ${ts}"
@@ -1281,15 +1245,8 @@ install_binaries() {
 	verify_downloaded_binary "${tmp}/tailscale" tailscale
 	verify_downloaded_binary "${tmp}/tailscaled" tailscaled
 
-	# Never execute downloaded code before checking a digest from GitHub's
-	# directly reached release metadata when the release provides one.
-	metadata=$(fetch_release_metadata || true)
-	if [[ -n ${metadata} ]]; then
-		verify_release_digest "${tmp}/tailscale" "${ts}" "${metadata}"
-		verify_release_digest "${tmp}/tailscaled" "${tsd}" "${metadata}"
-	else
-		warn "Direct GitHub release metadata is unavailable; falling back to Mach-O, architecture, and version validation"
-	fi
+	verify_release_digest "${tmp}/tailscale" "${ts}" "${VERIFIED_TS_SHA256}" || return 1
+	verify_release_digest "${tmp}/tailscaled" "${tsd}" "${VERIFIED_TSD_SHA256}" || return 1
 	chmod +x "${tmp}/tailscale" "${tmp}/tailscaled"
 
 	expected_version=$(official_version_from_tag "${VERSION}")
@@ -1301,8 +1258,6 @@ install_binaries() {
 	fi
 	VERIFIED_TS_SOURCE="${tmp}/tailscale"
 	VERIFIED_TSD_SOURCE="${tmp}/tailscaled"
-	VERIFIED_TS_SHA256=$(shasum -a 256 "${VERIFIED_TS_SOURCE}" | awk '{print $1}' | tr '[:upper:]' '[:lower:]')
-	VERIFIED_TSD_SHA256=$(shasum -a 256 "${VERIFIED_TSD_SOURCE}" | awk '{print $1}' | tr '[:upper:]' '[:lower:]')
 	EXPECTED_INSTALL_VERSION="${expected_version}"
 
 	ok "Downloaded binaries passed Mach-O, architecture, and version validation"
@@ -1622,6 +1577,10 @@ EOF
 	if [[ ${ACTION} == "uninstall" ]]; then
 		uninstall_all
 		return
+	fi
+	if ! command -v jq >/dev/null 2>&1; then
+		err "Install jq to verify GitHub release metadata."
+		return 1
 	fi
 	# Refuse to install a conflicting CLI service unless the user explicitly
 	# approves migration away from Tailscale.app.

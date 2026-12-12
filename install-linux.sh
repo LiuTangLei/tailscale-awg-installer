@@ -308,27 +308,7 @@ extract_official_version() {
 }
 
 extract_release_tags_by_prerelease() {
-	local prerelease_value="$1"
-	awk -v wanted="${prerelease_value}" '
-		{
-			line = $0
-			while (match(line, /"(tag_name|prerelease)"[[:space:]]*:[[:space:]]*("[^"]*"|true|false)/)) {
-				token = substr(line, RSTART, RLENGTH)
-				if (token ~ /^"tag_name"/) {
-					value = token
-					sub(/.*:[[:space:]]*"/, "", value)
-					sub(/"$/, "", value)
-					tag = value
-				} else {
-					value = token
-					sub(/.*:[[:space:]]*/, "", value)
-					if (tag != "" && value == wanted) print tag
-					tag = ""
-				}
-				line = substr(line, RSTART + RLENGTH)
-			}
-		}
-	'
+	jq -r --argjson pre "$1" '.[] | select(.prerelease == $pre) | .tag_name | strings'
 }
 
 version_parts() {
@@ -802,77 +782,31 @@ sha256_file() {
 }
 
 release_asset_sha256() {
-	local metadata="$1" wanted="$2"
-	printf '%s\n' "${metadata}" | awk -v wanted="${wanted}" '
-		match($0, /"name"[[:space:]]*:[[:space:]]*"[^"]*"/) {
-			value = substr($0, RSTART, RLENGTH)
-			sub(/^[^:]*:[[:space:]]*"/, "", value)
-			sub(/"$/, "", value)
-			asset = value
-		}
-		match($0, /"digest"[[:space:]]*:[[:space:]]*"sha256:[0-9a-fA-F]+"/) {
-			value = substr($0, RSTART, RLENGTH)
-			sub(/^.*sha256:/, "", value)
-			sub(/"$/, "", value)
-			if (asset == wanted) {
-				print tolower(value)
-				exit
-			}
-		}
-	'
-}
-
-release_has_asset() {
-	local metadata="$1" wanted="$2"
-	printf '%s\n' "${metadata}" | awk -v wanted="${wanted}" '
-		match($0, /"name"[[:space:]]*:[[:space:]]*"[^"]*"/) {
-			value = substr($0, RSTART, RLENGTH)
-			sub(/^[^:]*:[[:space:]]*"/, "", value)
-			sub(/"$/, "", value)
-			if (value == wanted) {
-				found = 1
-				exit
-			}
-		}
-		END { exit(found ? 0 : 1) }
-	'
+	# Match one release, one exact filename and a complete digest.
+	printf '%s\n' "$1" | jq -ers --arg asset "$2" --arg tag "$3" '
+		select(length == 1) | .[0] | select(.tag_name == $tag)
+		| [.assets[] | select(.name == $asset)] | select(length == 1)
+		| .[0].digest | strings | select(length == 71 and test("^sha256:[0-9a-fA-F]{64}$"))
+		| .[7:] | ascii_downcase'
 }
 
 fetch_api_url() {
-	local api_url="$1" response=""
 	if has_cmd curl; then
-		response=$(curl -fsSL ${CURL_HTTP1_FLAG:+${CURL_HTTP1_FLAG}} --max-time 20 "${api_url}" 2>/dev/null || true)
-		if [[ -z ${response} && -n ${MIRROR_PREFIX} ]]; then
-			response=$(curl -fsSL ${CURL_HTTP1_FLAG:+${CURL_HTTP1_FLAG}} --max-time 20 "${MIRROR_PREFIX}/${api_url}" 2>/dev/null || true)
-		fi
+		curl -fsSL ${CURL_HTTP1_FLAG:+${CURL_HTTP1_FLAG}} --proto '=https' --proto-redir '=https' --max-time 20 "$1"
 	elif has_cmd wget; then
-		response=$(wget -qO- --timeout=20 "${api_url}" 2>/dev/null || true)
-		if [[ -z ${response} && -n ${MIRROR_PREFIX} ]]; then
-			response=$(wget -qO- --timeout=20 "${MIRROR_PREFIX}/${api_url}" 2>/dev/null || true)
-		fi
-	fi
-	[[ -n ${response} ]] || return 1
-	printf '%s\n' "${response}"
-}
-
-fetch_release_metadata() {
-	local api_url="https://api.github.com/repos/${REPO}/releases/tags/${RELEASE_TAG}"
-	if has_cmd curl; then
-		curl -fsSL ${CURL_HTTP1_FLAG:+${CURL_HTTP1_FLAG}} --max-time 20 "${api_url}" 2>/dev/null
-	elif has_cmd wget; then
-		wget -qO- --timeout=20 "${api_url}" 2>/dev/null
+		wget -qO- --timeout=20 --max-redirect=0 "$1"
 	else
 		return 1
 	fi
 }
 
+fetch_release_metadata() {
+	fetch_api_url "https://api.github.com/repos/${REPO}/releases/tags/${RELEASE_TAG}"
+}
+
 verify_release_digest() {
-	local file="$1" asset="$2" metadata="$3" expected="" actual=""
-	expected=$(release_asset_sha256 "${metadata}" "${asset}" || true)
-	if [[ -z ${expected} ]]; then
-		log Y "No GitHub SHA-256 digest is published for ${asset}; relying on format and version validation"
-		return 0
-	fi
+	local file="$1" asset="$2" expected="$3" actual=""
+	[[ ${expected} =~ ^[0-9a-f]{64}$ ]] || return 1
 	actual=$(sha256_file "${file}" || true)
 	if [[ -z ${actual} ]]; then
 		log R "Cannot verify ${asset}: no SHA-256 tool is available"
@@ -1088,7 +1022,7 @@ get_version() {
 			log R "curl or wget required to fetch version" >&2
 			exit 1
 		fi
-		tag_name=$(fetch_api_url "${api_url}" | grep '"tag_name":' | sed 's/.*"tag_name": *"\([^"]*\)".*/\1/' | head -1 || true)
+		tag_name=$(fetch_api_url "${api_url}" | jq -er '.tag_name | strings' || true)
 	fi
 
 	if [[ -z ${tag_name} || ! ${tag_name} =~ ^v[0-9]+\.[0-9]+ ]]; then
@@ -1240,12 +1174,11 @@ stage_release_binaries() {
 	# Fetch metadata for the exact pinned release before downloading. This
 	# both proves the maintenance artifact (for example -r2) exists and keeps
 	# the later digest check tied to that same tag instead of a base version.
-	metadata=$(fetch_release_metadata || true)
-	if [[ -n ${metadata} ]]; then
-		if ! release_has_asset "${metadata}" "${ts_asset}" || ! release_has_asset "${metadata}" "${td_asset}"; then
-			log R "Release ${RELEASE_TAG} does not publish ${ts_asset} and ${td_asset}"
-			return 1
-		fi
+	if ! metadata=$(fetch_release_metadata) ||
+		! ts_sha256=$(release_asset_sha256 "${metadata}" "${ts_asset}" "${RELEASE_TAG}") ||
+		! td_sha256=$(release_asset_sha256 "${metadata}" "${td_asset}" "${RELEASE_TAG}"); then
+		log R "Cannot verify both GitHub asset digests for ${RELEASE_TAG}. Installation stopped."
+		return 1
 	fi
 
 	log B "Downloading Amnezia-WG binaries..."
@@ -1273,19 +1206,8 @@ stage_release_binaries() {
 		log R "tailscaled binary validation failed"
 		return 1
 	fi
-	# A downloaded program must not run before its trusted GitHub digest is
-	# checked. Older releases without a published digest retain the explicit
-	# format/version fallback for backward compatibility.
-	if [[ -n ${metadata} ]]; then
-		if ! verify_release_digest "${tmp_dir}/tailscale" "${ts_asset}" "${metadata}"; then
-			return 1
-		fi
-		if ! verify_release_digest "${tmp_dir}/tailscaled" "${td_asset}" "${metadata}"; then
-			return 1
-		fi
-	else
-		log Y "GitHub release metadata is unavailable directly; relying on format and version validation"
-	fi
+	verify_release_digest "${tmp_dir}/tailscale" "${ts_asset}" "${ts_sha256}" || return 1
+	verify_release_digest "${tmp_dir}/tailscaled" "${td_asset}" "${td_sha256}" || return 1
 	if ! verify_binary_version "${tmp_dir}/tailscale" "tailscale" "${OFFICIAL_VERSION}"; then
 		return 1
 	fi
@@ -1293,20 +1215,12 @@ stage_release_binaries() {
 		return 1
 	fi
 
-	# Lock the exact bytes that passed validation. The package installation may
-	# run privileged scripts, so install_binaries rechecks these digests before
-	# consuming the staged files.
-	ts_sha256=$(sha256_file "${tmp_dir}/tailscale" || true)
-	td_sha256=$(sha256_file "${tmp_dir}/tailscaled" || true)
-	if [[ ! ${ts_sha256} =~ ^[0-9a-fA-F]{64}$ || ! ${td_sha256} =~ ^[0-9a-fA-F]{64}$ ]]; then
-		log R "Cannot lock staged binaries: no working SHA-256 tool is available"
-		return 1
-	fi
+	# Recheck against the original release digests after package installation.
 	STAGED_RELEASE_DIR="${tmp_dir}"
 	STAGED_TS_PATH="${tmp_dir}/tailscale"
 	STAGED_TD_PATH="${tmp_dir}/tailscaled"
-	STAGED_TS_SHA256=$(printf '%s' "${ts_sha256}" | tr '[:upper:]' '[:lower:]')
-	STAGED_TD_SHA256=$(printf '%s' "${td_sha256}" | tr '[:upper:]' '[:lower:]')
+	STAGED_TS_SHA256="${ts_sha256}"
+	STAGED_TD_SHA256="${td_sha256}"
 
 	log G "Release binaries validated and staged"
 }
@@ -1786,7 +1700,8 @@ show_awg_guidance() {
 main() {
 	if [[ -d /jffs ]] && has_cmd nvram && [[ -n $(nvram get productid 2>/dev/null) ]]; then
 		log R "ASUS firmware uses the router installer. Run:"
-		echo 'curl -fsSL https://gh-proxy.org/https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install.sh | /bin/sh'
+		echo 'curl -fsSL https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest/download/install-asus.sh -o /tmp/install-asus.sh && /bin/sh /tmp/install-asus.sh'
+		echo 'curl -fsSL https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install.sh -o /tmp/install.sh && /bin/sh /tmp/install.sh --mirror https://gh-proxy.org'
 		return 1
 	fi
 	echo "🔧 Tailscale Amnezia-WG v2/v3 Installer"
@@ -1860,6 +1775,10 @@ EOF
 		return 1
 	fi
 
+	if ! has_cmd jq; then
+		log R "Install jq to verify GitHub release metadata."
+		return 1
+	fi
 	# Ensure we have curl or wget before using official installer
 	if ! command -v curl &>/dev/null && ! command -v wget &>/dev/null; then
 		log Y "Attempting to install curl (network tool)..."

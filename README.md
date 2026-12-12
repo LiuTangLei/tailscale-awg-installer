@@ -23,6 +23,8 @@ This repository provides installation entry points and documentation. Core binar
 
 ## Install
 
+Linux and macOS require `jq`. The installer contacts `api.github.com` directly even with an explicit tag. It stops if either SHA-256 digest is missing or the release tag does not match.
+
 | Platform | Install / download | Version |
 | --- | --- | --- |
 | Linux | `curl -fsSL https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \| bash` | [![release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=)](https://github.com/LiuTangLei/tailscale/releases/latest) |
@@ -47,26 +49,30 @@ This repository provides installation entry points and documentation. Core binar
 Run as root over SSH:
 
 ```sh
-curl -fsSL https://gh-proxy.org/https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install.sh | /bin/sh
+# Direct from GitHub
+curl -fsSL https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest/download/install-asus.sh -o /tmp/install-asus.sh && /bin/sh /tmp/install-asus.sh
+
+# ASUS
+curl -fsSL https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install.sh -o /tmp/install.sh && /bin/sh /tmp/install.sh --mirror https://gh-proxy.org
 ```
 
-The entry detects ASUS firmware and opens the [ASUS installer and management menu](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/main/asus/README.md). Rerun it for login, AWG/QUIC, status, logs, updates and rollback. It tries download mirrors automatically. Use `/bin/sh`: ASUS firmware may give the bare `sh` command another meaning. Bash and USB storage are not required.
+The installer checks the CPU, kernel, startup hook and free space before downloading the compressed payload, tries download mirrors automatically, and opens the [ASUS management menu](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/main/asus/README.md). After installation, reopen the menu offline anytime with `/jffs/addons/tailscale-awg/tailscale-asus menu` for login, AWG/QUIC, status, logs, updates and rollback. Always use `/bin/sh`: ASUS stock firmware may ship a vendor utility named `/usr/sbin/sh` ahead of `/bin/sh` in `PATH`. Bash and USB storage are not required.
 
-ARM64 / ARMv7 with Linux 3.2 or newer are supported; ET12 stock and ET8 Merlin have been tested. Compressed files stay in JFFS and the program runs from RAM. Merlin enables JFFS custom scripts when needed; stock firmware needs an existing fwtool custom-init or Entware startup hook. The installer does not modify firmware partitions. For unattended installation, append `-s -- --no-menu` after `/bin/sh`.
+ARM64 / ARMv7 with Linux 3.2 or newer are supported; ET12 stock and ET8 Merlin have been tested. Compressed files stay in JFFS and the program runs from RAM. Merlin enables JFFS custom scripts when needed; stock firmware needs an existing fwtool custom-init or Entware startup hook. The installer does not modify firmware partitions. Pass `--no-menu` for unattended installation (for example `/bin/sh /tmp/install-asus.sh --no-menu`). `--mirror https://<your-mirror>` prefers a custom mirror for the checksum-pinned manager, manifest and payload; it is never trusted to supply a script that runs as root. The update menu uses GitHub directly. If it is unreachable, transfer the official script from a trusted computer.
 
 ## GitHub mirrors
 
-If GitHub is slow or blocked, put a mirror prefix in front of the script URL and pass the same prefix to the installer. Linux and macOS use `--mirror`; Windows uses `-MirrorPrefix` or the `MIRROR_PREFIX` environment variable.
+Download the installer directly from GitHub. Use `--mirror` on Linux/macOS or `-MirrorPrefix` on Windows to accelerate verified downloads.
 
 ```bash
 # macOS: replace install-linux.sh with install-macos.sh
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \
+curl -fsSL https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-linux.sh \
   | bash -s -- --mirror https://ghfast.top
 ```
 
 ```powershell
 $m = 'https://ghfast.top'
-$code = (iwr -useb "$m/https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-windows.ps1").Content
+$code = (iwr -useb "https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-windows.ps1").Content
 & ([scriptblock]::Create($code)) -MirrorPrefix $m
 ```
 
@@ -74,12 +80,10 @@ $code = (iwr -useb "$m/https://raw.githubusercontent.com/LiuTangLei/tailscale-aw
 | --- | --- |
 | `https://ghfast.top` | Default in the OpenWrt installer |
 | `https://gh-proxy.org` | Used by the OpenWrt installer |
-| `https://gh-proxy.com` | Also proxies the GitHub API |
 | Your own | Any proxy that serves `https://<mirror>/https://github.com/...`, for example a self-hosted [gh-proxy](https://github.com/hunshcn/gh-proxy) on Cloudflare Workers or Docker |
 
-- The installer finds the latest release through `api.github.com`, first directly and then through the mirror. Most mirrors do not proxy the API; if the lookup fails, use `gh-proxy.com` or add `--version <tag>` with the tag shown in the badge above.
 - Public mirrors are third-party services that can change or go offline. Use your own for important machines.
-- OpenWrt and ASUS try download mirrors automatically. OpenWrt also supports `install.sh --custom-proxy` for your own.
+- OpenWrt and ASUS try download mirrors automatically. OpenWrt uses `install.sh --custom-proxy` for your own mirror; ASUS accepts `--mirror https://<mirror>` (or `TS_ASUS_MIRROR`) for checksum-pinned downloads only.
 
 ## Connect and configure
 

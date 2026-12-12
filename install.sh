@@ -2,6 +2,9 @@
 # Portable entry point; ASUS firmware does not require Bash.
 set -eu
 umask 077
+case ":${PATH:-}:" in *:/usr/sbin:*) ;; *) PATH="${PATH:+$PATH:}/usr/sbin";; esac
+case ":${PATH:-}:" in *:/sbin:*) ;; *) PATH="${PATH:+$PATH:}/sbin";; esac
+export PATH
 
 die() { printf '%s\n' "Tailscale installer: $*" >&2; exit 1; }
 usage() {
@@ -9,7 +12,7 @@ usage() {
 Usage: /bin/sh install.sh [OPTIONS]
 Detect ASUS stock/Merlin, Linux or macOS and run its installer.
 
-ASUS:        --no-menu       Install without opening the management menu
+ASUS:        --no-menu, --mirror PREFIX
 Linux/macOS: --version TAG, --pre-release, --mirror PREFIX, --uninstall
 All:         --help, -h
 
@@ -34,17 +37,56 @@ case "$(uname -s)" in
     *) die 'supported systems: ASUS stock/Merlin, Linux and macOS';;
 esac
 
+# Update these pins together with their reviewed platform installers.
+case "$platform" in
+    linux) expected=0f8648bb1ffe47c1ba4741039956ed9ac974407f482bf43a81f3deaa353739b9;;
+    macos) expected=0572454ef08c471b7f30e0f164a9b1b0cb8e37571c6dabbb6378eaa6cd59a0db;;
+    asus) expected=51bf4866abb0a109d6a0849e0649c9b3a3438fe1d0f19b6576d68a1900f4ea35;;
+esac
+checksum() {
+    if type sha256sum >/dev/null 2>&1; then
+        sha256sum <"$1" | awk '{print $1}'
+    elif type shasum >/dev/null 2>&1; then
+        shasum -a 256 <"$1" | awk '{print $1}'
+    elif type openssl >/dev/null 2>&1; then
+        openssl dgst -sha256 <"$1" | awk '{print $NF}'
+    else
+        die 'a SHA-256 tool is required'
+    fi
+}
+
 if [ "$platform" = asus ]; then
-    for option do
-        case "$option" in
-            --no-menu) ;;
-            *) die "ASUS supports --no-menu; manage updates, rollback and uninstall through its menu ($option is not supported)";;
-        esac
-    done
-    url=https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest/download/install-asus.sh
+    url=https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/download/v1.106.4-r1/install-asus.sh
     interpreter=/bin/sh
     shebang='#!/bin/sh'
     sources='https://gh-proxy.org https://ghfast.top direct'
+    # A custom mirror never supplies this root script. It is exported to the
+    # release-pinned installer for checksum-verified assets.
+    asus_mirror=${TS_ASUS_MIRROR:-}
+    no_menu=false
+    want_mirror=false
+    for option do
+        if [ "$want_mirror" = true ]; then
+            asus_mirror=$option
+            want_mirror=false
+        else
+            case "$option" in
+                --no-menu) no_menu=true;;
+                --mirror) want_mirror=true;;
+                *) die "ASUS supports --no-menu and --mirror; manage updates, rollback and uninstall through its menu ($option is not supported)";;
+            esac
+        fi
+    done
+    [ "$want_mirror" = false ] || die '--mirror requires an HTTPS prefix'
+    if [ -n "$asus_mirror" ]; then
+        case "$asus_mirror" in
+            https://*[!a-zA-Z0-9./:_~-]*) die '--mirror requires an HTTPS prefix';;
+            https://?*) TS_ASUS_MIRROR=${asus_mirror%/}; export TS_ASUS_MIRROR;;
+            *) die '--mirror requires an HTTPS prefix';;
+        esac
+    fi
+    set --
+    [ "$no_menu" = false ] || set -- --no-menu
 else
     type bash >/dev/null 2>&1 || die 'Bash is required on Linux/macOS'
     url=https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-$platform.sh
@@ -56,7 +98,8 @@ else
     for option do
         if [ "$want_mirror" = true ]; then
             case "$option" in
-                https://*) sources="${option%/} $sources";;
+                https://*[!a-zA-Z0-9./:_~-]*) die '--mirror requires an HTTPS prefix';;
+                https://?*) sources="${option%/} $sources";;
                 *) die '--mirror requires an HTTPS prefix';;
             esac
             want_mirror=false
@@ -79,6 +122,10 @@ for source in $sources; do
     rm -f "$work/install.part"
     if ! curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
         --connect-timeout 5 --max-time 30 "$target" -o "$work/install.part"; then
+        continue
+    fi
+    if [ "$(checksum "$work/install.part")" != "$expected" ]; then
+        printf '%s\n' 'Tailscale installer: unexpected SHA-256, skipping this source' >&2
         continue
     fi
     first_line=''

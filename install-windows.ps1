@@ -79,24 +79,13 @@ $platform = "windows-$arch"
 
 #region Web Helper Functions
 $UA = @{ 'User-Agent' = "tailscale-installer pwsh/$($PSVersionTable.PSVersion)"; 'Accept' = 'application/vnd.github+json' }
-$script:LastRestUsedMirror = $false
 
 function Invoke-RestCompat([string]$Uri) {
-  $script:LastRestUsedMirror = $false
   $p = @{ Uri = $Uri; Headers = $UA }
   if (-not $IsCore -and (Get-Command Invoke-RestMethod).Parameters.Keys -contains 'UseBasicParsing') {
     $p.UseBasicParsing = $true
   }
-  try {
-    Invoke-RestMethod @p
-  } catch {
-    if ($MirrorPrefix -and $Uri.StartsWith('https://api.github.com/', [System.StringComparison]::OrdinalIgnoreCase)) {
-      $p.Uri = "$MirrorPrefix/$Uri"
-      $script:LastRestUsedMirror = $true
-      return Invoke-RestMethod @p
-    }
-    throw
-  }
+  Invoke-RestMethod @p
 }
 
 function Invoke-WebRequestCompat([string]$Uri, [string]$OutFile) {
@@ -499,13 +488,18 @@ function Test-PeArchitecture([string]$Path, [string]$ExpectedArch) {
   }
 }
 
-function Assert-ReleaseDigest([string]$Path, [string]$AssetName, [string]$Digest) {
-  if ([string]::IsNullOrWhiteSpace($Digest)) {
-    Write-Warn "No GitHub SHA-256 digest is published for $AssetName; relying on PE and version validation"
-    return
+function Get-VerifiedReleaseAsset($Release, [string]$Tag, [string]$AssetName) {
+  if ($Release.tag_name -cne $Tag) { throw "GitHub release does not match $Tag" }
+  $assets = @($Release.assets | Where-Object { $_.name -ceq $AssetName })
+  if ($assets.Count -ne 1 -or $assets[0].digest -cnotmatch '\Asha256:[0-9a-fA-F]{64}\z') {
+    throw "Expected one GitHub SHA-256 digest for $AssetName at $Tag"
   }
-  if ($Digest -notmatch '^sha256:([0-9a-fA-F]{64})$') {
-    throw "Unsupported digest for ${AssetName}: $Digest"
+  return $assets[0]
+}
+
+function Assert-ReleaseDigest([string]$Path, [string]$AssetName, [string]$Digest) {
+  if ($Digest -cnotmatch '\Asha256:([0-9a-fA-F]{64})\z') {
+    throw "Invalid GitHub digest for $AssetName"
   }
   $expected = $Matches[1].ToLowerInvariant()
   $actual = (Get-FileHash -Path $Path -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -598,6 +592,14 @@ if (-not $officialVersion) {
   throw "Cannot determine the official Tailscale base version from '$forkTag'"
 }
 
+# Validate the exact release before changing the installed package.
+$Version = $forkTag
+$rel = Invoke-RestCompat -Uri "https://api.github.com/repos/$Repo/releases/tags/$Version"
+$ts = Get-VerifiedReleaseAsset $rel $Version "tailscale-$platform.exe"
+$tsd = Get-VerifiedReleaseAsset $rel $Version "tailscaled-$platform.exe"
+$tsUrl = Add-MirrorPrefixToGitHubUrl -Uri $ts.browser_download_url
+$tsdUrl = Add-MirrorPrefixToGitHubUrl -Uri $tsd.browser_download_url
+
 # Check if we need to install or upgrade official Tailscale
 $existingGuiPaths = @(Get-TailscaleGuiPaths)
 $hasExistingGui = $existingGuiPaths.Count -gt 0
@@ -644,64 +646,6 @@ if (-not $hasExistingCli -and -not $svc -and -not $hasExistingGui) {
 #endregion
 
 #region Binary Download and Installation
-# Resolve version and download URLs (reuse forkTag if already resolved)
-if ($Version -eq 'latest') {
-  if ($forkTag -and $forkTag -ne 'latest') {
-    $Version = $forkTag
-    Write-Info "Latest$(if ($PreRelease) { ' (pre-release)' }): $Version"
-  } else {
-    Write-Info 'Resolving latest release...'
-    try {
-      if ($PreRelease) {
-        $allReleases = @(Invoke-RestCompat -Uri "https://api.github.com/repos/$Repo/releases?per_page=100")
-        $resp = Select-FirstItem -Value (Select-HighestVersionRelease -Releases $allReleases -Prerelease $true)
-        if (-not $resp) {
-          Write-Warn "No pre-release found, falling back to latest stable"
-          $resp = Select-FirstItem -Value (Select-HighestVersionRelease -Releases $allReleases -Prerelease $false)
-        }
-      } else {
-        $resp = Invoke-RestCompat -Uri "https://api.github.com/repos/$Repo/releases/latest"
-      }
-      $Version = Get-ReleaseTagName -Release $resp
-      if (-not $Version) { throw 'No tag_name in response' }
-      Write-Info "Latest$(if ($PreRelease) { ' (pre-release)' }): $Version"
-    } catch {
-      Write-Err "Failed to resolve latest release: $($_.Exception.Message)"
-      throw
-    }
-  }
-}
-
-# Try to resolve asset URLs from release
-$tsUrl = $tsdUrl = $null
-$tsDigest = $tsdDigest = $null
-try {
-  $rel = Invoke-RestCompat -Uri "https://api.github.com/repos/$Repo/releases/tags/$Version"
-  $releaseMetadataTrusted = -not $script:LastRestUsedMirror
-  $ap = if ($arch -eq 'amd64') { 'amd64|x86_64|x64' } else { 'arm64|aarch64' }
-  $ts = $rel.assets | Where-Object { $_.name -match '(?i)^tailscale.*\.exe$' -and $_.name -notmatch '(?i)^tailscaled' -and $_.name -match '(?i)(windows|win)' -and $_.name -match "(?i)($ap)" } | Select-Object -First 1
-  $tsd = $rel.assets | Where-Object { $_.name -match '(?i)^tailscaled.*\.exe$' -and $_.name -match '(?i)(windows|win)' -and $_.name -match "(?i)($ap)" } | Select-Object -First 1
-  if ($ts -and $tsd) {
-    $tsUrl = Add-MirrorPrefixToGitHubUrl -Uri $ts.browser_download_url
-    $tsdUrl = Add-MirrorPrefixToGitHubUrl -Uri $tsd.browser_download_url
-    if ($releaseMetadataTrusted) {
-      $tsDigest = $ts.digest
-      $tsdDigest = $tsd.digest
-    } else {
-      Write-Warn 'Release metadata came through the configured mirror; SHA-256 values from the same mirror are not treated as trusted'
-    }
-    Write-Info "Resolved assets: $($ts.name), $($tsd.name)"
-  }
-} catch { Write-Warn "Could not resolve assets from release: $($_.Exception.Message)" }
-
-# Fallback to guessed URLs
-if (-not $tsUrl -or -not $tsdUrl) {
-  Write-Warn 'Using fallback asset URLs'
-  $base = if ($MirrorPrefix) { "$MirrorPrefix/https://github.com/$Repo/releases/download/$Version" } else { "https://github.com/$Repo/releases/download/$Version" }
-  $tsUrl = "$base/tailscale-$platform.exe"
-  $tsdUrl = "$base/tailscaled-$platform.exe"
-}
-
 # Download, validate, replace, and start as one rollback-capable transaction.
 $temp = New-Item -ItemType Directory -Path $env:TEMP -Name "ts-$([System.Guid]::NewGuid())"
 $transactionStarted = $false
@@ -733,10 +677,8 @@ try {
     throw "Invalid binaries: tailscale=$($tsValid.Reason), tailscaled=$($tsdValid.Reason)"
   }
 
-  $tsAssetName = if ($ts) { $ts.name } else { "tailscale-$platform.exe" }
-  $tsdAssetName = if ($tsd) { $tsd.name } else { "tailscaled-$platform.exe" }
-  Assert-ReleaseDigest -Path $tsFile -AssetName $tsAssetName -Digest $tsDigest
-  Assert-ReleaseDigest -Path $tsdFile -AssetName $tsdAssetName -Digest $tsdDigest
+  Assert-ReleaseDigest -Path $tsFile -AssetName $ts.name -Digest $ts.digest
+  Assert-ReleaseDigest -Path $tsdFile -AssetName $tsd.name -Digest $tsd.digest
 
   $expectedBinaryVersion = Get-OfficialVersionFromTag -Tag $Version
   $downloadedTsVersion = Get-BinaryVersion -Path $tsFile
@@ -744,7 +686,7 @@ try {
   if (-not $expectedBinaryVersion -or $downloadedTsVersion -ne $expectedBinaryVersion -or $downloadedTsdVersion -ne $expectedBinaryVersion) {
     throw "Downloaded binary version mismatch: expected $expectedBinaryVersion, tailscale=$downloadedTsVersion, tailscaled=$downloadedTsdVersion"
   }
-  Write-Ok 'Downloaded binaries passed PE, published-digest (when available), and version validation'
+  Write-Ok 'Downloaded binaries passed PE, GitHub SHA-256, and version validation'
 
   # All fork assets are fully validated before an official MSI is allowed to
   # change GUI/service state. The post-MSI installation becomes the rollback

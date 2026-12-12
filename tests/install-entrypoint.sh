@@ -49,6 +49,7 @@ done
 printf '%s\n' "$url" >>"$TEST_FETCH_LOG"
 case "$TEST_RESPONSE:$url" in
     fail:*) exit 22;;
+    altered:*) printf '#!/bin/sh\nprintf run >>"$TEST_BACKEND_LOG"\n' >"$output"; exit 0;;
     html-first:https://gh-proxy.org/*) echo '<html>mirror error</html>' >"$output"; exit 0;;
     partial-first:https://gh-proxy.org/*) printf '#!/bin/sh\nexit 99\n' >"$output"; exit 18;;
     syntax-first:https://gh-proxy.org/*) printf '#!/bin/sh\nif then\n' >"$output"; exit 0;;
@@ -59,24 +60,41 @@ case "$url" in
 esac
 cat >>"$output" <<'BACKEND'
 printf 'run\n' >>"$TEST_BACKEND_LOG"
+printf '%s\n' "${TS_ASUS_MIRROR:-}" >"$TEST_BACKEND_LOG.mirror"
 printf '<%s>\n' "$@" >>"$TEST_BACKEND_LOG"
 exit "$TEST_BACKEND_STATUS"
 BACKEND
 EOF
 chmod +x "$work/bin/"*
 
+# First check the production pins, then run a copy pinned to the mock bytes.
+for platform in linux macos; do
+    sha=$(sha256sum <"$repo/install-$platform.sh" | awk '{print $1}')
+    grep -Fq "$platform) expected=$sha;;" "$repo/install.sh" || exit 1
+done
+curl https://fixture/install-asus.sh -o "$work/asus"
+curl https://fixture/install-linux.sh -o "$work/bash-fixture"
+ash_hash=$(sha256sum <"$work/asus" | awk '{print $1}')
+bash_hash=$(sha256sum <"$work/bash-fixture" | awk '{print $1}')
+sed -e "s/asus) expected=.*/asus) expected=$ash_hash;;/" \
+    -e "s/linux) expected=.*/linux) expected=$bash_hash;;/" \
+    -e "s/macos) expected=.*/macos) expected=$bash_hash;;/" "$repo/install.sh" >"$work/fixture.sh"
+
 fail() { echo "FAIL: $*" >&2; cat "$work/output" >&2; exit 1; }
 reset() {
     : >"$TEST_FETCH_LOG"
     : >"$TEST_BACKEND_LOG"
+    : >"$TEST_BACKEND_LOG.mirror"
+    unset TS_ASUS_MIRROR
     TEST_OS=Linux TEST_MODEL=ZenWiFi_ET12 TEST_RESPONSE=ok TEST_BACKEND_STATUS=0
 }
 run() {
     status=0
-    /bin/sh "$repo/install.sh" "$@" >"$work/output" 2>&1 || status=$?
+    TS_ASUS_MIRROR="${TS_ASUS_MIRROR:-}" /bin/sh "$work/fixture.sh" "$@" >"$work/output" 2>&1 || status=$?
 }
 expect_status() { [ "$status" -eq "$1" ] || fail "exit $status, expected $1"; }
 expect_downloads() { [ "$(wc -l <"$TEST_FETCH_LOG" | tr -d ' ')" -eq "$1" ] || fail "expected $1 downloads"; }
+expect_mirror() { [ "$(cat "$TEST_BACKEND_LOG.mirror")" = "$1" ] || fail "backend mirror differs (expected '$1')"; }
 expect_backend() { [ "$(cat "$TEST_BACKEND_LOG")" = "$1" ] || fail 'backend arguments or invocation count differ'; }
 pass() { echo "PASS: $*"; }
 
@@ -102,6 +120,14 @@ for response in html-first partial-first syntax-first; do
 done
 
 reset
+TEST_RESPONSE=altered
+run
+expect_status 1
+expect_downloads 3
+expect_backend ''
+pass 'syntactically valid unpinned code never runs'
+
+reset
 TEST_RESPONSE=fail
 run
 expect_status 1
@@ -118,6 +144,35 @@ expect_backend 'run
 <>'
 pass 'backend failure is preserved and never causes another installation'
 
+reset
+run --no-menu --mirror https://mirror.example/
+expect_status 0
+expect_downloads 1
+expect_backend 'run
+<--no-menu>'
+expect_mirror https://mirror.example
+grep -q '^https://gh-proxy.org/https://github.com/.*/install-asus.sh$' "$TEST_FETCH_LOG" || fail 'ASUS script route'
+! grep -q 'mirror.example' "$TEST_FETCH_LOG" || fail 'custom mirror supplied the root script'
+pass 'ASUS custom --mirror is exported for verified assets, never used for the script'
+
+reset
+TS_ASUS_MIRROR=https://env.example/ run --no-menu
+expect_status 0
+expect_downloads 1
+expect_mirror https://env.example
+! grep -q 'env.example' "$TEST_FETCH_LOG" || fail 'TS_ASUS_MIRROR supplied the root script'
+TS_ASUS_MIRROR=https://env.example/ run --mirror https://cli.example
+expect_status 0
+expect_mirror https://cli.example
+pass 'ASUS honors TS_ASUS_MIRROR; --mirror takes precedence'
+
+reset
+TS_ASUS_MIRROR=http://insecure.example run --no-menu
+expect_status 1
+expect_downloads 0
+expect_backend ''
+pass 'insecure TS_ASUS_MIRROR stops before downloading'
+
 for option in --uninstall --version --pre-release --mirror; do
     reset
     run "$option"
@@ -125,7 +180,12 @@ for option in --uninstall --version --pre-release --mirror; do
     expect_downloads 0
     expect_backend ''
 done
-pass 'desktop options cannot reach the ASUS backend or generic uninstaller'
+reset
+run --mirror http://insecure.example
+expect_status 1
+expect_downloads 0
+expect_backend ''
+pass 'invalid options and insecure mirrors cannot reach the ASUS backend'
 
 reset
 TEST_MODEL=''

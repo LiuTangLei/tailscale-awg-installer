@@ -93,13 +93,38 @@ run_bash_selection_checks() {
 	fi
 
 	local metadata sha
-	metadata='[
+	metadata='{"tag_name":"v1.106.4-r2","assets":[
   {"name": "tailscale-linux-armv7", "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
   {"name": "tailscaled-linux-armv7", "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
-]'
-	sha=$(release_asset_sha256 "${metadata}" tailscale-linux-armv7)
+]}'
+	sha=$(release_asset_sha256 "${metadata}" tailscale-linux-armv7 v1.106.4-r2)
 	assert_eq "${sha}" 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' \
 		"${label}: exact asset digest"
+	local compact invalid
+	compact=$(jq -c '.assets |= (reverse | map({digest, name}))' <<<"$metadata")
+	assert_eq "$(release_asset_sha256 "$compact" tailscale-linux-armv7 v1.106.4-r2)" "$sha" "$label: compact reordered release"
+	assert_eq "$(release_asset_sha256 "$compact" tailscaled-linux-armv7 v1.106.4-r2)" \
+		'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' "$label: daemon digest"
+	for invalid in '.assets=[]' '.tag_name="v1.106.4-r1"' '.assets += [.assets[0]]' \
+		'del(.assets[0].digest)' '.assets[0].digest="sha256:bad"' '.assets[0].digest += "\n"'; do
+		if release_asset_sha256 "$(jq -c "$invalid" <<<"$metadata")" tailscale-linux-armv7 v1.106.4-r2; then
+			fail "$label: accepted invalid metadata ($invalid)"
+		fi
+	done
+	if release_asset_sha256 "$metadata$metadata" tailscale-linux-armv7 v1.106.4-r2; then
+		fail "$label: accepted multiple release objects"
+	fi
+	# Test actual byte verification without running the file.
+	load_helpers "$file" verify_release_digest sha256_file has_cmd
+	log() { :; }
+	err() { :; }
+	ok() { :; }
+	printf abc >"$work/asset"
+	sha=ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+	verify_release_digest "$work/asset" test "$sha" || fail "$label: rejected correct bytes"
+	printf x >>"$work/asset"
+	if verify_release_digest "$work/asset" test "$sha"; then fail "$label: accepted changed bytes"; fi
+	if verify_release_digest "$work/asset" test ""; then fail "$label: accepted empty digest"; fi
 }
 
 # Linux-specific checks.
@@ -108,8 +133,8 @@ run_bash_selection_checks "${repo}/install-linux.sh" 'linux'
 load_helpers "${repo}/install-linux.sh" \
 	version_parts maintenance_number tag_is_newer_than version_at_least \
 	select_highest_version_tag extract_release_tags_by_prerelease \
-	release_asset_sha256 release_has_asset release_platform_for_arch \
-	extract_official_version get_version has_cmd fetch_release_metadata
+	release_asset_sha256 release_platform_for_arch \
+	extract_official_version get_version has_cmd fetch_api_url fetch_release_metadata
 
 assert_eq "$(release_platform_for_arch x86_64)" 'linux-amd64' 'linux: amd64 mapping'
 assert_eq "$(release_platform_for_arch aarch64)" 'linux-arm64' 'linux: arm64 mapping'
@@ -118,13 +143,6 @@ assert_eq "$(release_platform_for_arch armv7)" 'linux-armv7' 'linux: armv7 mappi
 if release_platform_for_arch armv6l >/dev/null; then fail 'linux: armv6 must stay unsupported'; fi
 if release_platform_for_arch armv8l >/dev/null; then fail 'linux: armv8 must stay unsupported'; fi
 if release_platform_for_arch aarch64_be >/dev/null; then fail 'linux: unexpected ARM generation accepted'; fi
-
-metadata='[
-  {"name": "tailscale-linux-armv7", "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
-  {"name": "tailscaled-linux-armv7", "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
-]'
-release_has_asset "${metadata}" tailscale-linux-armv7 || fail 'linux: armv7 asset not detected'
-if release_has_asset "${metadata}" tailscale-linux-arm64; then fail 'linux: missing asset reported present'; fi
 
 # An explicit maintenance tag must stay pinned and resolve only its base version.
 log() { :; }
@@ -153,7 +171,7 @@ grep -Fq '/releases/tags/v1.106.4-r2' "${CURL_LOG}" || fail 'linux: digest metad
 load_helpers "${repo}/install-macos.sh" \
 	version_parts maintenance_number tag_is_newer_than version_at_least \
 	select_highest_version_tag extract_release_tags_by_prerelease \
-	release_asset_sha256 fetch_release_metadata official_version_from_tag
+	release_asset_sha256 fetch_api_url fetch_release_metadata official_version_from_tag
 
 assert_eq "$(official_version_from_tag 'v1.106.4-r2')" '1.106.4' 'macos: explicit maintenance tag base'
 
@@ -165,5 +183,50 @@ REPO='LiuTangLei/tailscale' VERSION='v1.106.4-r2' \
 	PATH="${work}/bin:${PATH}" CURL_LOG="${CURL_LOG}" \
 	fetch_release_metadata >/dev/null
 grep -Fq '/releases/tags/v1.106.4-r2' "${CURL_LOG}" || fail 'macos: digest metadata did not use the maintenance tag'
+
+# No network, service operation, package install or execution of staged
+# bytes is allowed when either trusted digest is missing or mismatched.
+check_stage() (
+	local os=$1 entry=$2
+	load_helpers "$repo/install-$os.sh" "$entry" release_platform_for_arch \
+		release_asset_sha256 verify_release_digest sha256_file has_cmd
+	local platform=darwin-arm64 tag=v1.106.4-r2
+	[[ $os == macos ]] || platform=linux-arm64
+	local REPO=owner/repo RELEASE_TAG=$tag VERSION=$tag MIRROR_PREFIX=https://mirror.invalid
+	local TMPDIR=$work TMP_DIRS=() TEMP_DIRS=()
+	log() { :; }
+	err() { :; }
+	info() { :; }
+	ok() { :; }
+	uname() { echo aarch64; }
+	local sample='' hash
+	hash=sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+	fetch_release_metadata() { [[ -n $sample ]] && printf '%s' "$sample"; }
+	download_file() { echo fetch >>"$work/downloads"; printf abc >"$2"; }
+	smart_download() { download_file "$@"; }
+	verify_binary() { :; }
+	verify_downloaded_binary() { :; }
+	binary_version() { touch "$work/executed"; }
+	verify_binary_version() { touch "$work/executed"; }
+	official_version_from_tag() { echo 1.106.4; }
+	local pair edit
+	pair=$(jq -nc --arg p "$platform" --arg tag "$tag" --arg h "$hash" \
+		'{tag_name:$tag, assets:[{name:("tailscale-"+$p),digest:$h},{name:("tailscaled-"+$p),digest:$h}]}')
+	for edit in empty '.tag_name="v1.106.4-r1"' 'del(.assets[1])' 'del(.assets[0].digest)' \
+		'.assets[1].digest="sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"'; do
+		: >"$work/downloads"
+		sample=$(jq -c "$edit" <<<"$pair")
+		if "$entry"; then fail "$os accepted unverified asset pair"; fi
+		[[ ! -e $work/executed ]] || fail "$os executed unverified bytes"
+		if [[ $edit == *aaaaaaaa* ]]; then
+			[[ $(wc -l <"$work/downloads") -eq 2 ]] || fail "$os did not reach byte verification"
+		else
+			[[ ! -s $work/downloads ]] || fail "$os fetched before metadata validation"
+		fi
+	done
+	echo "PASS: $os rejects unavailable metadata, wrong revisions and mixed CLI/daemon pairs before execution"
+)
+check_stage linux stage_release_binaries
+check_stage macos install_binaries
 
 echo 'All release selection and maintenance pinning checks passed.'
