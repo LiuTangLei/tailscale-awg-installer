@@ -39,7 +39,7 @@ esac
 
 # Update these pins together with their reviewed platform installers.
 case "$platform" in
-    linux) expected=0f8648bb1ffe47c1ba4741039956ed9ac974407f482bf43a81f3deaa353739b9;;
+    linux) expected=d49a9a2d8cc79bea90bdb43bf210a22c73aab704125edde356807b4dab4391df;;
     macos) expected=0572454ef08c471b7f30e0f164a9b1b0cb8e37571c6dabbb6378eaa6cd59a0db;;
     asus) expected=51bf4866abb0a109d6a0849e0649c9b3a3438fe1d0f19b6576d68a1900f4ea35;;
 esac

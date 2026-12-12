@@ -38,6 +38,7 @@ function Import-InstallerFunction([string]$Name) {
 }
 
 foreach ($name in @(
+    'Get-ReleaseArchitecture',
     'Get-VerifiedReleaseAsset',
     'Assert-ReleaseDigest',
     'Get-OfficialVersionFromTag',
@@ -124,6 +125,11 @@ function Assert-Rejected([scriptblock]$Action) {
   try { & $Action } catch { return }
   throw "Invalid release accepted by $Action"
 }
+Assert-Equal (Get-ReleaseArchitecture @(9, 9)) 'amd64' 'two x64 processors'
+Assert-Equal (Get-ReleaseArchitecture @(12)) 'arm64' 'arm64'
+Assert-Rejected { Get-ReleaseArchitecture @(9, 12) }
+Assert-Rejected { Get-ReleaseArchitecture @(0) }
+
 $asset = [pscustomobject]@{name='tailscale-windows-amd64.exe'; digest='sha256:' + (Get-FileHash $resolvedInstallerPath -Algorithm SHA256).Hash}
 $release = [pscustomobject]@{tag_name='v1.106.4-r2'; assets=@($asset)}
 $verified = Get-VerifiedReleaseAsset $release 'v1.106.4-r2' $asset.name

@@ -69,11 +69,16 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 }
 
 # Architecture detection
-$arch = switch ((Get-CimInstance Win32_Processor).Architecture) {
-  9 { 'amd64' }
-  12 { 'arm64' }
-  default { Write-Err "Unsupported arch: $_"; throw "Unsupported processor architecture: $_" }
+function Get-ReleaseArchitecture([int[]]$Architectures) {
+  $values = @($Architectures | Select-Object -Unique)
+  if ($values.Count -ne 1) { throw 'Cannot determine a unique processor architecture' }
+  switch ($values[0]) {
+    9 { 'amd64' }
+    12 { 'arm64' }
+    default { throw "Unsupported processor architecture: $_" }
+  }
 }
+$arch = Get-ReleaseArchitecture -Architectures (Get-CimInstance Win32_Processor).Architecture
 $platform = "windows-$arch"
 #endregion
 

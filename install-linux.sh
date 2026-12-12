@@ -17,6 +17,11 @@ log() { echo -e "${!1}[${1}]${N} $2"; }
 
 # Small helpers
 has_cmd() { command -v "$1" &>/dev/null; }
+
+# BusyBox wget does not support the redirect policy required for the API.
+has_release_wget() {
+	has_cmd wget && [[ $(wget --help 2>&1) == *--max-redirect* ]]
+}
 systemd_available() {
 	has_cmd systemctl || return 1
 	# A systemctl binary can be present in containers, WSL, or OpenRC systems
@@ -793,7 +798,7 @@ release_asset_sha256() {
 fetch_api_url() {
 	if has_cmd curl; then
 		curl -fsSL ${CURL_HTTP1_FLAG:+${CURL_HTTP1_FLAG}} --proto '=https' --proto-redir '=https' --max-time 20 "$1"
-	elif has_cmd wget; then
+	elif has_release_wget; then
 		wget -qO- --timeout=20 --max-redirect=0 "$1"
 	else
 		return 1
@@ -836,9 +841,9 @@ smart_download() {
 	fi
 
 	# Fallback to wget if curl failed or unavailable
-	if [[ ${download_success} == false ]] && command -v wget &>/dev/null; then
+	if [[ ${download_success} == false ]] && has_release_wget; then
 		rm -f "${output}" 2>/dev/null || true
-		if wget -q --show-progress --timeout=60 --tries=2 -O "${output}" "${url}" 2>&1; then
+		if wget -q --timeout=60 --tries=2 -O "${output}" "${url}" 2>&1; then
 			download_success=true
 		fi
 	fi
@@ -901,7 +906,7 @@ install_tailscale() {
 			log R "Official installer failed; will fallback to direct binary replacement"
 			return
 		fi
-	elif command -v wget &>/dev/null; then
+	elif has_release_wget; then
 		if ! wget -qO- https://tailscale.com/install.sh | sh 2>/dev/null; then
 			log R "Official installer failed; will fallback to direct binary replacement"
 			return
@@ -1002,8 +1007,8 @@ get_version() {
 	if [[ ${PRE_RELEASE} == true ]]; then
 		local api_url="https://api.github.com/repos/${REPO}/releases?per_page=100"
 		local response=""
-		if ! command -v curl &>/dev/null && ! command -v wget &>/dev/null; then
-			log R "curl or wget required to fetch version" >&2
+		if ! command -v curl &>/dev/null && ! has_release_wget; then
+			log R "curl or GNU wget required to fetch version" >&2
 			exit 1
 		fi
 		response=$(fetch_api_url "${api_url}" || true)
@@ -1018,8 +1023,8 @@ get_version() {
 		fi
 	else
 		local api_url="https://api.github.com/repos/${REPO}/releases/latest"
-		if ! command -v curl &>/dev/null && ! command -v wget &>/dev/null; then
-			log R "curl or wget required to fetch version" >&2
+		if ! command -v curl &>/dev/null && ! has_release_wget; then
+			log R "curl or GNU wget required to fetch version" >&2
 			exit 1
 		fi
 		tag_name=$(fetch_api_url "${api_url}" | jq -er '.tag_name | strings' || true)
@@ -1779,8 +1784,8 @@ EOF
 		log R "Install jq to verify GitHub release metadata."
 		return 1
 	fi
-	# Ensure we have curl or wget before using official installer
-	if ! command -v curl &>/dev/null && ! command -v wget &>/dev/null; then
+	# Minimal Linux images may provide only the BusyBox wget applet.
+	if ! command -v curl &>/dev/null && ! has_release_wget; then
 		log Y "Attempting to install curl (network tool)..."
 		case "${DISTRO}" in
 		debian) ${SUDO} apt-get update &>/dev/null && ${SUDO} apt-get install -y curl &>/dev/null || true ;;
@@ -1791,6 +1796,10 @@ EOF
 		esac
 	fi
 
+	if ! has_cmd curl && ! has_release_wget; then
+		log R "Install curl or GNU wget to download and verify release metadata."
+		return 1
+	fi
 	get_version
 	if ! stage_release_binaries; then
 		return 1

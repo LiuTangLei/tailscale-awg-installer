@@ -134,7 +134,7 @@ load_helpers "${repo}/install-linux.sh" \
 	version_parts maintenance_number tag_is_newer_than version_at_least \
 	select_highest_version_tag extract_release_tags_by_prerelease \
 	release_asset_sha256 release_platform_for_arch \
-	extract_official_version get_version has_cmd fetch_api_url fetch_release_metadata
+	extract_official_version get_version has_cmd has_release_wget fetch_api_url fetch_release_metadata
 
 assert_eq "$(release_platform_for_arch x86_64)" 'linux-amd64' 'linux: amd64 mapping'
 assert_eq "$(release_platform_for_arch aarch64)" 'linux-arm64' 'linux: arm64 mapping'
@@ -145,6 +145,12 @@ if release_platform_for_arch armv8l >/dev/null; then fail 'linux: armv8 must sta
 if release_platform_for_arch aarch64_be >/dev/null; then fail 'linux: unexpected ARM generation accepted'; fi
 
 # An explicit maintenance tag must stay pinned and resolve only its base version.
+(
+	wget() { echo 'Usage: wget [-qO] URL'; }
+	if has_release_wget; then fail 'linux: BusyBox wget cannot restrict API redirects'; fi
+	wget() { echo '  --max-redirect=NUM'; }
+	has_release_wget || fail 'linux: expected compatible wget'
+)
 log() { :; }
 RELEASE_TAG=v1.106.4-r2
 OFFICIAL_VERSION=''
