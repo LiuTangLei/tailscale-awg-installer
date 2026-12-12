@@ -93,7 +93,7 @@ tailscale up
 
 ## Docker
 
-از [docker-compose.yml](../docker-compose.yml) با `ltlei/tailscale-awg:latest` یا `:v1.106` (همیشه آخرین نسخه وصله) استفاده کنید. ایمیج‌ها برای amd64، arm64، arm/v7 و 386 موجودند.
+برای معماری‌های amd64، arm64، arm/v7 و 386 از [docker-compose.yml](../docker-compose.yml) با ایمیج `ltlei/tailscale-awg:latest` یا `:v1.106` استفاده کنید. این برچسب‌های رجیستری ممکن است از نسخه‌های منتشرشده در GitHub عقب بمانند.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/docker-compose.yml
@@ -101,6 +101,17 @@ docker compose pull
 docker compose up -d
 docker compose exec tailscaled tailscale up
 ```
+
+**وارد کردن آفلاین نسخهٔ v1.106.4-r3.** آرشیو چندسکویی OCI به نام [tailscale-awg_1.106.4-r3_oci.tar](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/tailscale-awg_1.106.4-r3_oci.tar) و فایل [SHA256SUMS](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/SHA256SUMS) را از GitHub دانلود کنید. هر دو فایل را در یک پوشه روی میزبان لینوکسی با مخزن ایمیج containerd داکر قرار دهید و دستورهای زیر را در همان پوشه اجرا کنید.
+
+```bash
+archive=tailscale-awg_1.106.4-r3_oci.tar
+grep -F "  $archive" SHA256SUMS | sha256sum -c - &&
+  docker image load -i "$archive" &&
+  docker image tag sha256:ec71b4146f36c187bdc9946dbe88816b46d030e847225cc6dd3b0769534e842a ltlei/tailscale-awg:local-v1.106.4-r3
+```
+
+برای اجرای آفلاین، ایمیج سرویس `tailscaled` را در فایل Compose روی `ltlei/tailscale-awg:local-v1.106.4-r3` تنظیم کنید. از `docker compose pull` صرف‌نظر کنید و `docker compose up -d --pull never` را اجرا کنید.
 
 برای Headscale، `--login-server https://your-headscale-domain` را اضافه کنید. برای ورود خودکار، `TS_AUTHKEY` را به‌صورت خصوصی بدهید و هرگز commit نکنید.
 

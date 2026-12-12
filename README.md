@@ -110,7 +110,7 @@ For Headscale: `tailscale up --login-server https://your-headscale-domain`.
 
 ## Docker
 
-Use [docker-compose.yml](docker-compose.yml) with `ltlei/tailscale-awg:latest` or `:v1.106` (follows the latest patch release). Images are available for amd64, arm64, arm/v7 and 386.
+Use [docker-compose.yml](docker-compose.yml) with `ltlei/tailscale-awg:latest` or `:v1.106` on amd64, arm64, arm/v7 or 386. These registry tags may lag behind GitHub releases.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/docker-compose.yml
@@ -118,6 +118,17 @@ docker compose pull
 docker compose up -d
 docker compose exec tailscaled tailscale up
 ```
+
+**Offline import of v1.106.4-r3.** Download the multi-platform OCI archive [tailscale-awg_1.106.4-r3_oci.tar](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/tailscale-awg_1.106.4-r3_oci.tar) and [SHA256SUMS](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/SHA256SUMS) from GitHub. Copy both to the same directory on a Linux host with Docker’s containerd image store. Run the following commands there.
+
+```bash
+archive=tailscale-awg_1.106.4-r3_oci.tar
+grep -F "  $archive" SHA256SUMS | sha256sum -c - &&
+  docker image load -i "$archive" &&
+  docker image tag sha256:ec71b4146f36c187bdc9946dbe88816b46d030e847225cc6dd3b0769534e842a ltlei/tailscale-awg:local-v1.106.4-r3
+```
+
+For offline Compose, set the `tailscaled` image to `ltlei/tailscale-awg:local-v1.106.4-r3` in your Compose file. Skip `docker compose pull` and start with `docker compose up -d --pull never`.
 
 For Headscale, append `--login-server https://your-headscale-domain`. For unattended login, provide `TS_AUTHKEY` privately and never commit it.
 

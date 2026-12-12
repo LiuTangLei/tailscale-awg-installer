@@ -93,7 +93,7 @@ tailscale up
 
 ## Docker
 
-Используйте [docker-compose.yml](../docker-compose.yml) с образом `ltlei/tailscale-awg:latest` или `:v1.106` (следует за последним патч-релизом). Доступны amd64, arm64, arm/v7 и 386.
+Используйте [docker-compose.yml](../docker-compose.yml) с образом `ltlei/tailscale-awg:latest` или `:v1.106` на amd64, arm64, arm/v7 или 386. Эти теги в реестре могут отставать от выпусков на GitHub.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/docker-compose.yml
@@ -101,6 +101,17 @@ docker compose pull
 docker compose up -d
 docker compose exec tailscaled tailscale up
 ```
+
+**Автономный импорт v1.106.4-r3.** Загрузите с GitHub многоплатформенный архив OCI [tailscale-awg_1.106.4-r3_oci.tar](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/tailscale-awg_1.106.4-r3_oci.tar) и [SHA256SUMS](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/SHA256SUMS). Скопируйте оба файла в один каталог на компьютере с Linux и хранилищем образов Docker на базе containerd. В этом каталоге выполните команды ниже.
+
+```bash
+archive=tailscale-awg_1.106.4-r3_oci.tar
+grep -F "  $archive" SHA256SUMS | sha256sum -c - &&
+  docker image load -i "$archive" &&
+  docker image tag sha256:ec71b4146f36c187bdc9946dbe88816b46d030e847225cc6dd3b0769534e842a ltlei/tailscale-awg:local-v1.106.4-r3
+```
+
+Для автономного запуска укажите образ `ltlei/tailscale-awg:local-v1.106.4-r3` для сервиса `tailscaled` в файле Compose. Пропустите `docker compose pull` и запустите `docker compose up -d --pull never`.
 
 Для Headscale добавьте `--login-server https://your-headscale-domain`. Для входа без участия передавайте `TS_AUTHKEY` приватно и никогда не коммитьте его.
 

@@ -110,7 +110,7 @@ Headscale 改用：`tailscale up --login-server https://你的域名`。
 
 ## Docker
 
-使用 [docker-compose.yml](../docker-compose.yml)，镜像为 `ltlei/tailscale-awg:latest` 或 `:v1.106`（自动跟随最新补丁版），支持 amd64、arm64、arm/v7、386。
+使用 [docker-compose.yml](../docker-compose.yml) 和 `ltlei/tailscale-awg:latest` 或 `:v1.106`，支持 amd64、arm64、arm/v7 和 386。镜像仓库里的这两个标签可能落后于 GitHub 发布版本。
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/docker-compose.yml
@@ -118,6 +118,17 @@ docker compose pull
 docker compose up -d
 docker compose exec tailscaled tailscale up
 ```
+
+**离线导入 v1.106.4-r3**。从 GitHub 下载多平台 OCI 归档 [tailscale-awg_1.106.4-r3_oci.tar](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/tailscale-awg_1.106.4-r3_oci.tar) 和 [SHA256SUMS](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/SHA256SUMS)。将两个文件放到启用 Docker containerd 镜像存储的 Linux 主机的同一目录，在该目录运行以下命令。
+
+```bash
+archive=tailscale-awg_1.106.4-r3_oci.tar
+grep -F "  $archive" SHA256SUMS | sha256sum -c - &&
+  docker image load -i "$archive" &&
+  docker image tag sha256:ec71b4146f36c187bdc9946dbe88816b46d030e847225cc6dd3b0769534e842a ltlei/tailscale-awg:local-v1.106.4-r3
+```
+
+离线使用 Compose 时，将配置文件里 `tailscaled` 的镜像改为 `ltlei/tailscale-awg:local-v1.106.4-r3`，跳过 `docker compose pull`，使用 `docker compose up -d --pull never` 启动。
 
 Headscale 在 `tailscale up` 后加 `--login-server https://你的域名`。无人值守登录请私下提供 `TS_AUTHKEY`，不要提交到仓库。
 
