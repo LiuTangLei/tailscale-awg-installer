@@ -41,7 +41,7 @@ esac
 case "$platform" in
     linux) expected=d49a9a2d8cc79bea90bdb43bf210a22c73aab704125edde356807b4dab4391df;;
     macos) expected=0572454ef08c471b7f30e0f164a9b1b0cb8e37571c6dabbb6378eaa6cd59a0db;;
-    asus) expected=962ef7531d20f05b09f5fa652efe6c60b0f3cf97698d80ec69307e0598f76ce1;;
+    asus) expected=248704037b5ed1aced99154ec402f54c2d2162a56efcb3de458ffe15f4650183;;
 esac
 checksum() {
     if type sha256sum >/dev/null 2>&1; then
@@ -56,7 +56,7 @@ checksum() {
 }
 
 if [ "$platform" = asus ]; then
-    url=https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/download/v1.106.4-r2/install-asus.sh
+    url=https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/download/v1.106.4-r3/install-asus.sh
     interpreter=/bin/sh
     shebang='#!/bin/sh'
     sources='https://gh-proxy.org https://ghfast.top direct'

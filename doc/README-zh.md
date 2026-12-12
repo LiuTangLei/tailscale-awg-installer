@@ -2,7 +2,7 @@
 
 [English](../README.md) · [فارسی](README-fa.md) · [Русский](README-ru.md) · [下载](https://github.com/LiuTangLei/tailscale/releases/latest)
 
-**当前桌面／服务端版本：[v1.106.4-r3](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r3)。** 路由器和移动端在下表对应仓库中独立发布。
+**当前桌面／服务端版本：[v1.106.4-r4](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r4)。** 路由器和移动端在下表对应仓库中独立发布。
 带 AmneziaWG 与 QUIC 混淆传输的 Tailscale fork，兼容官方 Tailscale 控制端和 Headscale。在你切换传输之前，行为与标准 Tailscale 一致。
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
@@ -33,12 +33,12 @@ Linux 和 macOS 安装前请准备好 `jq`。即使指定版本，也需直连 `
 | Docker | `ltlei/tailscale-awg:latest`（[见下文](#docker)） | [![docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=)](https://hub.docker.com/r/ltlei/tailscale-awg/tags) |
 | OpenWrt | [安装器、软件包与软件源](https://github.com/LiuTangLei/openwrt-tailscale-awg) | [![openwrt](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
 | 华硕原厂 / 梅林 | [一键安装与管理](#华硕原厂--梅林) | [![asus](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
-| MikroTik RouterOS (ARMv7) | [在 WebFig 或 WinBox 中用一条命令安装到 USB 存储设备](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r3/mikrotik/README.md) | [v1.106.4-r3 路由器包](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r3) |
+| MikroTik RouterOS (ARMv7) | [在 WebFig 或 WinBox 中用一条命令安装到 USB 存储设备](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r4/mikrotik/README.md) | [v1.106.4-r4 路由器包](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r4) |
 | Android | [签名 APK](https://github.com/LiuTangLei/tailscale-android/releases/latest) | [![android](https://img.shields.io/github/v/release/LiuTangLei/tailscale-android?label=)](https://github.com/LiuTangLei/tailscale-android/releases/latest) |
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
 - 需要手动安装？见 [手动安装教程](manual-install-zh.md)，涵盖 Linux、macOS、Windows、OpenWrt 和手机。
-- 桌面安装器默认安装最新版，支持 x86_64 / ARM64；Linux 安装器在 Release 提供 `linux-armv7` 资源时也支持 32 位 ARMv7。指定版本加 `--version <tag>`（Windows 为 `-Version <tag>`），也可固定维护版本，例如 `v1.106.4-r3`；Linux / macOS 卸载加 `--uninstall`。
+- 桌面安装器默认安装最新版，支持 x86_64 / ARM64；Linux 安装器在 Release 提供 `linux-armv7` 资源时也支持 32 位 ARMv7。指定版本加 `--version <tag>`（Windows 为 `-Version <tag>`），也可固定维护版本，例如 `v1.106.4-r4`；Linux / macOS 卸载加 `--uninstall`。
 - macOS 使用 CLI/utun 守护进程，从 Tailscale.app 迁移需要重新登录。
 - Windows GUI 必须与 fork 的基础 Tailscale 版本一致。
 - iOS 需要 TrollStore 或 Packet Tunnel 权限，IPA 不是 App Store 签名。
@@ -119,16 +119,16 @@ docker compose up -d
 docker compose exec tailscaled tailscale up
 ```
 
-**离线导入 v1.106.4-r3**。从 GitHub 下载多平台 OCI 归档 [tailscale-awg_1.106.4-r3_oci.tar](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/tailscale-awg_1.106.4-r3_oci.tar) 和 [SHA256SUMS](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/SHA256SUMS)。将两个文件放到启用 Docker containerd 镜像存储的 Linux 主机的同一目录，在该目录运行以下命令。
+**离线导入 v1.106.4-r4**。从 GitHub 下载多平台 OCI 归档 [tailscale-awg_1.106.4-r4_oci.tar](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r4/tailscale-awg_1.106.4-r4_oci.tar) 和 [SHA256SUMS](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r4/SHA256SUMS)。将两个文件放到启用 Docker containerd 镜像存储的 Linux 主机的同一目录，在该目录运行以下命令。
 
 ```bash
-archive=tailscale-awg_1.106.4-r3_oci.tar
+archive=tailscale-awg_1.106.4-r4_oci.tar
 grep -F "  $archive" SHA256SUMS | sha256sum -c - &&
   docker image load -i "$archive" &&
-  docker image tag sha256:ec71b4146f36c187bdc9946dbe88816b46d030e847225cc6dd3b0769534e842a ltlei/tailscale-awg:local-v1.106.4-r3
+  docker image tag sha256:7b471f78023eee79905b5fa2000a9f432402622ab6e7ff319a37abfef6e78b04 ltlei/tailscale-awg:local-v1.106.4-r4
 ```
 
-离线使用 Compose 时，将配置文件里 `tailscaled` 的镜像改为 `ltlei/tailscale-awg:local-v1.106.4-r3`，跳过 `docker compose pull`，使用 `docker compose up -d --pull never` 启动。
+离线使用 Compose 时，将配置文件里 `tailscaled` 的镜像改为 `ltlei/tailscale-awg:local-v1.106.4-r4`，跳过 `docker compose pull`，使用 `docker compose up -d --pull never` 启动。
 
 Headscale 在 `tailscale up` 后加 `--login-server https://你的域名`。无人值守登录请私下提供 `TS_AUTHKEY`，不要提交到仓库。
 

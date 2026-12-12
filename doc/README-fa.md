@@ -2,7 +2,7 @@
 
 [English](../README.md) · [中文](README-zh.md) · [Русский](README-ru.md) · [انتشارها](https://github.com/LiuTangLei/tailscale/releases/latest)
 
-**Current desktop/server release: [v1.106.4-r3](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r3).** Router and mobile clients are released separately in the repositories below.
+**Current desktop/server release: [v1.106.4-r4](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r4).** Router and mobile clients are released separately in the repositories below.
 یک فورک Tailscale با ترابری‌های AmneziaWG و QUIC مبهم‌سازی‌شده. با control plane رسمی Tailscale و Headscale کار می‌کند و تا زمانی که ترابری دیگری انتخاب نکنید، مانند Tailscale استاندارد رفتار می‌کند.
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
@@ -32,12 +32,12 @@
 | Docker | `ltlei/tailscale-awg:latest` ([پایین‌تر](#docker)) | [![docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=)](https://hub.docker.com/r/ltlei/tailscale-awg/tags) |
 | OpenWrt | [نصب‌کننده، بسته‌ها و مخزن](https://github.com/LiuTangLei/openwrt-tailscale-awg) | [![openwrt](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
 | ASUS / Merlin | [نصب با یک فرمان](../README.md#asus-stock--merlin) | [![asus](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
-| MikroTik RouterOS (ARMv7) | [نصب روی USB با یک فرمان در WebFig یا WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r3/mikrotik/README.md) | [v1.106.4-r3](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r3) |
+| MikroTik RouterOS (ARMv7) | [نصب روی USB با یک فرمان در WebFig یا WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r4/mikrotik/README.md) | [v1.106.4-r4](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r4) |
 | Android | [APK امضاشده](https://github.com/LiuTangLei/tailscale-android/releases/latest) | [![android](https://img.shields.io/github/v/release/LiuTangLei/tailscale-android?label=)](https://github.com/LiuTangLei/tailscale-android/releases/latest) |
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
 - نصب دستی برای Linux، macOS، Windows، OpenWrt و موبایل: [manual installation guide](manual-install.md) (به انگلیسی).
-- نصب‌کننده‌های دسکتاپ آخرین نسخه را روی x86_64 / ARM64 نصب می‌کنند؛ نصب‌کننده Linux وقتی Release منابع `linux-armv7` را منتشر کند از ARMv7 32-bit هم پشتیبانی می‌کند. برای تثبیت نسخه `--version <tag>` (در Windows: `-Version <tag>`) را اضافه کنید، از جمله نسخه نگهداری مانند `v1.106.4-r3`. در Linux / macOS، `--uninstall` آن را حذف می‌کند.
+- نصب‌کننده‌های دسکتاپ آخرین نسخه را روی x86_64 / ARM64 نصب می‌کنند؛ نصب‌کننده Linux وقتی Release منابع `linux-armv7` را منتشر کند از ARMv7 32-bit هم پشتیبانی می‌کند. برای تثبیت نسخه `--version <tag>` (در Windows: `-Version <tag>`) را اضافه کنید، از جمله نسخه نگهداری مانند `v1.106.4-r4`. در Linux / macOS، `--uninstall` آن را حذف می‌کند.
 - macOS از سرویس CLI/utun استفاده می‌کند؛ انتقال از Tailscale.app نیاز به ورود مجدد دارد.
 - رابط گرافیکی Windows باید با نسخه پایه Tailscale این فورک یکسان باشد.
 - iOS به TrollStore یا مجوز Packet Tunnel نیاز دارد؛ IPA برای App Store امضا نشده است.
@@ -102,16 +102,16 @@ docker compose up -d
 docker compose exec tailscaled tailscale up
 ```
 
-**وارد کردن آفلاین نسخهٔ v1.106.4-r3.** آرشیو چندسکویی OCI به نام [tailscale-awg_1.106.4-r3_oci.tar](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/tailscale-awg_1.106.4-r3_oci.tar) و فایل [SHA256SUMS](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r3/SHA256SUMS) را از GitHub دانلود کنید. هر دو فایل را در یک پوشه روی میزبان لینوکسی با مخزن ایمیج containerd داکر قرار دهید و دستورهای زیر را در همان پوشه اجرا کنید.
+**وارد کردن آفلاین نسخهٔ v1.106.4-r4.** آرشیو چندسکویی OCI به نام [tailscale-awg_1.106.4-r4_oci.tar](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r4/tailscale-awg_1.106.4-r4_oci.tar) و فایل [SHA256SUMS](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.4-r4/SHA256SUMS) را از GitHub دانلود کنید. هر دو فایل را در یک پوشه روی میزبان لینوکسی با مخزن ایمیج containerd داکر قرار دهید و دستورهای زیر را در همان پوشه اجرا کنید.
 
 ```bash
-archive=tailscale-awg_1.106.4-r3_oci.tar
+archive=tailscale-awg_1.106.4-r4_oci.tar
 grep -F "  $archive" SHA256SUMS | sha256sum -c - &&
   docker image load -i "$archive" &&
-  docker image tag sha256:ec71b4146f36c187bdc9946dbe88816b46d030e847225cc6dd3b0769534e842a ltlei/tailscale-awg:local-v1.106.4-r3
+  docker image tag sha256:7b471f78023eee79905b5fa2000a9f432402622ab6e7ff319a37abfef6e78b04 ltlei/tailscale-awg:local-v1.106.4-r4
 ```
 
-برای اجرای آفلاین، ایمیج سرویس `tailscaled` را در فایل Compose روی `ltlei/tailscale-awg:local-v1.106.4-r3` تنظیم کنید. از `docker compose pull` صرف‌نظر کنید و `docker compose up -d --pull never` را اجرا کنید.
+برای اجرای آفلاین، ایمیج سرویس `tailscaled` را در فایل Compose روی `ltlei/tailscale-awg:local-v1.106.4-r4` تنظیم کنید. از `docker compose pull` صرف‌نظر کنید و `docker compose up -d --pull never` را اجرا کنید.
 
 برای Headscale، `--login-server https://your-headscale-domain` را اضافه کنید. برای ورود خودکار، `TS_AUTHKEY` را به‌صورت خصوصی بدهید و هرگز commit نکنید.
 
