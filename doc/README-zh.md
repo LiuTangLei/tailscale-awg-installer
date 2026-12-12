@@ -2,7 +2,7 @@
 
 [English](../README.md) · [فارسی](README-fa.md) · [Русский](README-ru.md) · [下载](https://github.com/LiuTangLei/tailscale/releases/latest)
 
-**当前桌面／服务端版本：[v1.106.4-r2](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r2)。** 路由器和移动端在下表对应仓库中独立发布。
+**当前桌面／服务端版本：[v1.106.4-r3](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r3)。** 路由器和移动端在下表对应仓库中独立发布。
 带 AmneziaWG 与 QUIC 混淆传输的 Tailscale fork，兼容官方 Tailscale 控制端和 Headscale。在你切换传输之前，行为与标准 Tailscale 一致。
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
@@ -33,12 +33,12 @@ Linux 和 macOS 安装前请准备好 `jq`。即使指定版本，也需直连 `
 | Docker | `ltlei/tailscale-awg:latest`（[见下文](#docker)） | [![docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=)](https://hub.docker.com/r/ltlei/tailscale-awg/tags) |
 | OpenWrt | [安装器、软件包与软件源](https://github.com/LiuTangLei/openwrt-tailscale-awg) | [![openwrt](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
 | 华硕原厂 / 梅林 | [一键安装与管理](#华硕原厂--梅林) | [![asus](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
-| MikroTik RouterOS (ARMv7) | [在 WebFig 或 WinBox 中用一条命令安装到 USB 存储设备](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r2/mikrotik/README.md) | [v1.106.4-r2 路由器包](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r2) |
+| MikroTik RouterOS (ARMv7) | [在 WebFig 或 WinBox 中用一条命令安装到 USB 存储设备](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r3/mikrotik/README.md) | [v1.106.4-r3 路由器包](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r3) |
 | Android | [签名 APK](https://github.com/LiuTangLei/tailscale-android/releases/latest) | [![android](https://img.shields.io/github/v/release/LiuTangLei/tailscale-android?label=)](https://github.com/LiuTangLei/tailscale-android/releases/latest) |
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
 - 需要手动安装？见 [手动安装教程](manual-install-zh.md)，涵盖 Linux、macOS、Windows、OpenWrt 和手机。
-- 桌面安装器默认安装最新版，支持 x86_64 / ARM64；Linux 安装器在 Release 提供 `linux-armv7` 资源时也支持 32 位 ARMv7。指定版本加 `--version <tag>`（Windows 为 `-Version <tag>`），也可固定维护版本，例如 `v1.106.4-r2`；Linux / macOS 卸载加 `--uninstall`。
+- 桌面安装器默认安装最新版，支持 x86_64 / ARM64；Linux 安装器在 Release 提供 `linux-armv7` 资源时也支持 32 位 ARMv7。指定版本加 `--version <tag>`（Windows 为 `-Version <tag>`），也可固定维护版本，例如 `v1.106.4-r3`；Linux / macOS 卸载加 `--uninstall`。
 - macOS 使用 CLI/utun 守护进程，从 Tailscale.app 迁移需要重新登录。
 - Windows GUI 必须与 fork 的基础 Tailscale 版本一致。
 - iOS 需要 TrollStore 或 Packet Tunnel 权限，IPA 不是 App Store 签名。

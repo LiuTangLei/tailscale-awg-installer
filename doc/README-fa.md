@@ -2,7 +2,7 @@
 
 [English](../README.md) · [中文](README-zh.md) · [Русский](README-ru.md) · [انتشارها](https://github.com/LiuTangLei/tailscale/releases/latest)
 
-**Current desktop/server release: [v1.106.4-r2](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r2).** Router and mobile clients are released separately in the repositories below.
+**Current desktop/server release: [v1.106.4-r3](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r3).** Router and mobile clients are released separately in the repositories below.
 یک فورک Tailscale با ترابری‌های AmneziaWG و QUIC مبهم‌سازی‌شده. با control plane رسمی Tailscale و Headscale کار می‌کند و تا زمانی که ترابری دیگری انتخاب نکنید، مانند Tailscale استاندارد رفتار می‌کند.
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
@@ -32,12 +32,12 @@
 | Docker | `ltlei/tailscale-awg:latest` ([پایین‌تر](#docker)) | [![docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=)](https://hub.docker.com/r/ltlei/tailscale-awg/tags) |
 | OpenWrt | [نصب‌کننده، بسته‌ها و مخزن](https://github.com/LiuTangLei/openwrt-tailscale-awg) | [![openwrt](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
 | ASUS / Merlin | [نصب با یک فرمان](../README.md#asus-stock--merlin) | [![asus](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
-| MikroTik RouterOS (ARMv7) | [نصب روی USB با یک فرمان در WebFig یا WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r2/mikrotik/README.md) | [v1.106.4-r2](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r2) |
+| MikroTik RouterOS (ARMv7) | [نصب روی USB با یک فرمان در WebFig یا WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r3/mikrotik/README.md) | [v1.106.4-r3](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r3) |
 | Android | [APK امضاشده](https://github.com/LiuTangLei/tailscale-android/releases/latest) | [![android](https://img.shields.io/github/v/release/LiuTangLei/tailscale-android?label=)](https://github.com/LiuTangLei/tailscale-android/releases/latest) |
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
 - نصب دستی برای Linux، macOS، Windows، OpenWrt و موبایل: [manual installation guide](manual-install.md) (به انگلیسی).
-- نصب‌کننده‌های دسکتاپ آخرین نسخه را روی x86_64 / ARM64 نصب می‌کنند؛ نصب‌کننده Linux وقتی Release منابع `linux-armv7` را منتشر کند از ARMv7 32-bit هم پشتیبانی می‌کند. برای تثبیت نسخه `--version <tag>` (در Windows: `-Version <tag>`) را اضافه کنید، از جمله نسخه نگهداری مانند `v1.106.4-r2`. در Linux / macOS، `--uninstall` آن را حذف می‌کند.
+- نصب‌کننده‌های دسکتاپ آخرین نسخه را روی x86_64 / ARM64 نصب می‌کنند؛ نصب‌کننده Linux وقتی Release منابع `linux-armv7` را منتشر کند از ARMv7 32-bit هم پشتیبانی می‌کند. برای تثبیت نسخه `--version <tag>` (در Windows: `-Version <tag>`) را اضافه کنید، از جمله نسخه نگهداری مانند `v1.106.4-r3`. در Linux / macOS، `--uninstall` آن را حذف می‌کند.
 - macOS از سرویس CLI/utun استفاده می‌کند؛ انتقال از Tailscale.app نیاز به ورود مجدد دارد.
 - رابط گرافیکی Windows باید با نسخه پایه Tailscale این فورک یکسان باشد.
 - iOS به TrollStore یا مجوز Packet Tunnel نیاز دارد؛ IPA برای App Store امضا نشده است.

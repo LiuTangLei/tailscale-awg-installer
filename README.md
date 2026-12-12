@@ -2,7 +2,7 @@
 
 [中文](doc/README-zh.md) · [فارسی](doc/README-fa.md) · [Русский](doc/README-ru.md) · [Releases](https://github.com/LiuTangLei/tailscale/releases/latest)
 
-**Current desktop/server release: [v1.106.4-r2](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r2).** Router and mobile clients are released separately in the repositories below.
+**Current desktop/server release: [v1.106.4-r3](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r3).** Router and mobile clients are released separately in the repositories below.
 A Tailscale fork with AmneziaWG and obfuscated QUIC transports. It works with the official Tailscale control plane and Headscale, and behaves like standard Tailscale until you choose another transport.
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
@@ -33,12 +33,12 @@ Linux and macOS require `jq`. The installer contacts `api.github.com` directly e
 | Docker | `ltlei/tailscale-awg:latest` ([see below](#docker)) | [![docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=)](https://hub.docker.com/r/ltlei/tailscale-awg/tags) |
 | OpenWrt | [Installer, packages and feed](https://github.com/LiuTangLei/openwrt-tailscale-awg) | [![openwrt](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
 | ASUS stock / Merlin | [One-command installer](#asus-stock--merlin) | [![asus](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
-| MikroTik RouterOS (ARMv7) | [One-line USB setup in WebFig or WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r2/mikrotik/README.md) | [v1.106.4-r2 router package](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r2) |
+| MikroTik RouterOS (ARMv7) | [One-line USB setup in WebFig or WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r3/mikrotik/README.md) | [v1.106.4-r3 router package](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r3) |
 | Android | [Signed APK](https://github.com/LiuTangLei/tailscale-android/releases/latest) | [![android](https://img.shields.io/github/v/release/LiuTangLei/tailscale-android?label=)](https://github.com/LiuTangLei/tailscale-android/releases/latest) |
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
 - Prefer to install by hand? See the [manual installation guide](doc/manual-install.md) for Linux, macOS, Windows, OpenWrt and mobile.
-- Desktop installers install the latest release on x86_64 / ARM64; the Linux installer also supports 32-bit ARMv7 when the release publishes `linux-armv7` assets. Add `--version <tag>` (Windows: `-Version <tag>`) to pin a release, including a maintenance tag such as `v1.106.4-r2`. On Linux / macOS, `--uninstall` removes it.
+- Desktop installers install the latest release on x86_64 / ARM64; the Linux installer also supports 32-bit ARMv7 when the release publishes `linux-armv7` assets. Add `--version <tag>` (Windows: `-Version <tag>`) to pin a release, including a maintenance tag such as `v1.106.4-r3`. On Linux / macOS, `--uninstall` removes it.
 - macOS uses the CLI/utun daemon; moving from Tailscale.app requires signing in again.
 - The Windows GUI must match the fork's base Tailscale version.
 - iOS needs TrollStore or a Packet Tunnel entitlement; the IPA is not App Store signed.

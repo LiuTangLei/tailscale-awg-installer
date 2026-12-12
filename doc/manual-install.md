@@ -288,7 +288,7 @@ $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $tag  = (Invoke-RestMethod https://api.github.com/repos/LiuTangLei/tailscale/releases/latest).tag_name
 # If api.github.com is unreachable, set the tag from the release page by hand, for example:
-# $tag = 'v1.106.4-r2'
+# $tag = 'v1.106.4-r3'
 $ver  = [regex]::Match($tag, '^v?(\d+\.\d+\.\d+)').Groups[1].Value
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
 $base = "https://github.com/LiuTangLei/tailscale/releases/download/$tag"

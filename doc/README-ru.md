@@ -2,7 +2,7 @@
 
 [English](../README.md) · [中文](README-zh.md) · [فارسی](README-fa.md) · [Релизы](https://github.com/LiuTangLei/tailscale/releases/latest)
 
-**Current desktop/server release: [v1.106.4-r2](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r2).** Router and mobile clients are released separately in the repositories below.
+**Current desktop/server release: [v1.106.4-r3](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.4-r3).** Router and mobile clients are released separately in the repositories below.
 Форк Tailscale с транспортами AmneziaWG и обфусцированным QUIC. Работает с официальным control plane Tailscale и с Headscale и ведёт себя как обычный Tailscale, пока вы не выберете другой транспорт.
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
@@ -32,12 +32,12 @@
 | Docker | `ltlei/tailscale-awg:latest` ([см. ниже](#docker)) | [![docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=)](https://hub.docker.com/r/ltlei/tailscale-awg/tags) |
 | OpenWrt | [Установщик, пакеты и репозиторий](https://github.com/LiuTangLei/openwrt-tailscale-awg) | [![openwrt](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
 | ASUS / Merlin | [Установка одной командой](../README.md#asus-stock--merlin) | [![asus](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
-| MikroTik RouterOS (ARMv7) | [Установка на USB одной командой в WebFig или WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r2/mikrotik/README.md) | [v1.106.4-r2](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r2) |
+| MikroTik RouterOS (ARMv7) | [Установка на USB одной командой в WebFig или WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.4-r3/mikrotik/README.md) | [v1.106.4-r3](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.4-r3) |
 | Android | [Подписанный APK](https://github.com/LiuTangLei/tailscale-android/releases/latest) | [![android](https://img.shields.io/github/v/release/LiuTangLei/tailscale-android?label=)](https://github.com/LiuTangLei/tailscale-android/releases/latest) |
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
 - Ручная установка для Linux, macOS, Windows, OpenWrt и мобильных устройств: [manual installation guide](manual-install.md) (на английском).
-- Установщики для ПК ставят последний релиз на x86_64 / ARM64; установщик Linux также поддерживает 32-битный ARMv7, когда релиз публикует ресурсы `linux-armv7`. Чтобы закрепить версию, добавьте `--version <tag>` (Windows: `-Version <tag>`), в том числе maintenance-тег, например `v1.106.4-r2`; на Linux / macOS `--uninstall` удаляет установку.
+- Установщики для ПК ставят последний релиз на x86_64 / ARM64; установщик Linux также поддерживает 32-битный ARMv7, когда релиз публикует ресурсы `linux-armv7`. Чтобы закрепить версию, добавьте `--version <tag>` (Windows: `-Version <tag>`), в том числе maintenance-тег, например `v1.106.4-r3`; на Linux / macOS `--uninstall` удаляет установку.
 - На macOS используется служба CLI/utun; при переходе с Tailscale.app нужно войти заново.
 - GUI для Windows должен совпадать с базовой версией Tailscale форка.
 - Для iOS нужен TrollStore или entitlement Packet Tunnel; IPA не подписан для App Store.
