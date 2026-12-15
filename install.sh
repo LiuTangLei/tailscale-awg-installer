@@ -39,9 +39,9 @@ esac
 
 # Update these pins together with their reviewed platform installers.
 case "$platform" in
-    linux) expected=d01e6d0c3974d5b3627afa4f2ab835dbadca61c672aabb50f7893f34a67a5514;;
-    macos) expected=bdf3c5bf876121ba4d731ea74f000b69650bc08f54385fdd5064cb598a91e35a;;
-    asus) expected=d62295915331e5db6bbebdf9f34852ca631e35dc5b7f99f85e30bbc059a9f070;;
+    linux) expected=24da64333c1e3573922be78e63d06490702dad71009e9bd0f7f3b801f1438562;;
+    macos) expected=0b631ff1bc0d85cc8cd333d2ea3e3654852f07e6c702dd160281a00318ab133a;;
+    asus) expected=73d2380872b5f7e8d0d2c56eed7309380324794ae55fbc926ecc6339e1213e95;;
 esac
 checksum() {
     if type sha256sum >/dev/null 2>&1; then
@@ -56,7 +56,7 @@ checksum() {
 }
 
 if [ "$platform" = asus ]; then
-    url=https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/download/v1.106.6/install-asus.sh
+    url=https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/download/v1.106.6-fix.1/install-asus.sh
     interpreter=/bin/sh
     shebang='#!/bin/sh'
     sources='https://gh-proxy.org https://ghfast.top direct'

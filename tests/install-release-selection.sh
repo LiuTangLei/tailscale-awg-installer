@@ -59,6 +59,10 @@ run_bash_selection_checks() {
 		select_highest_version_tag extract_release_tags_by_prerelease \
 		release_asset_sha256
 
+	assert_newer v1.106.6-fix.1 v1.106.6
+	assert_not_newer v1.106.6 v1.106.6-fix.1
+	assert_newer v1.106.8 v1.106.6-fix.1
+	assert_eq "$(echo '[{"tag_name":"v1.106.6","prerelease":false},{"tag_name":"v1.106.6-fix.1","prerelease":false}]' | extract_release_tags_by_prerelease false | select_highest_version_tag)" v1.106.6-fix.1 "$label: shutdown fix"
 	assert_newer v1.106.6 v1.106.5
 	assert_not_newer v1.106.5 v1.106.6
 	assert_not_newer v1.106.6 v1.106.6
