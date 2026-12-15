@@ -17,8 +17,8 @@ Each [release](https://github.com/LiuTangLei/tailscale/releases/latest) provides
 | Windows | `tailscale-windows-<arch>.exe`, `tailscaled-windows-<arch>.exe` |
 | All | `SHA256SUMS` (checksums for every file) |
 
-- Version numbers follow upstream: fork `vX.Y.Z` is based on Tailscale `vX.Y.Z`; `-rN` is a fork maintenance release on that upstream version.
-- Links ending in `releases/latest/download/<file>` always point to the newest release. To pin a version, use `releases/download/<tag>/<file>`, where `<tag>` is `vX.Y.Z` or a maintenance tag such as `vX.Y.Z-rN`.
+- Release tags match upstream Tailscale versions (`vX.Y.Z`).
+- Links ending in `releases/latest/download/<file>` always point to the newest release. To pin a version, use `releases/download/<tag>/<file>`, where `<tag>` is `vX.Y.Z`.
 - If GitHub is slow or blocked, put a mirror in front of every GitHub link, for example `https://ghfast.top/https://github.com/...`. See [GitHub mirrors](../README.md#github-mirrors).
 - Always check the binaries against `SHA256SUMS` before installing them.
 - Other Linux architectures (armv6, mips, riscv64 and so on) are covered by the [OpenWrt packages](#openwrt) and the [Docker image](../README.md#docker).
@@ -288,7 +288,7 @@ $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $tag  = (Invoke-RestMethod https://api.github.com/repos/LiuTangLei/tailscale/releases/latest).tag_name
 # If api.github.com is unreachable, set the tag from the release page by hand, for example:
-# $tag = 'v1.106.4-r4'
+# $tag = 'v1.106.6'
 $ver  = [regex]::Match($tag, '^v?(\d+\.\d+\.\d+)').Groups[1].Value
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
 $base = "https://github.com/LiuTangLei/tailscale/releases/download/$tag"

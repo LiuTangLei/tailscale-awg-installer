@@ -17,8 +17,8 @@
 | Windows | `tailscale-windows-<arch>.exe`、`tailscaled-windows-<arch>.exe` |
 | 全部 | `SHA256SUMS`（所有文件的校验值） |
 
-- 版本号与上游一致：fork `vX.Y.Z` 基于 Tailscale `vX.Y.Z`；`-rN` 是同一上游版本的 fork 修订版。
-- 以 `releases/latest/download/<文件>` 结尾的链接始终指向最新版。需要固定版本时改用 `releases/download/<tag>/<文件>`，其中 `<tag>` 为 `vX.Y.Z` 或 `vX.Y.Z-rN` 这类维护版本。
+- 发布标签与上游版本号一致，格式为 `vX.Y.Z`。
+- 以 `releases/latest/download/<文件>` 结尾的链接始终指向最新版。需要固定版本时改用 `releases/download/<tag>/<文件>`，其中 `<tag>` 为 `vX.Y.Z`。
 - GitHub 慢或无法访问时，在每个 GitHub 链接前加镜像前缀，例如 `https://ghfast.top/https://github.com/...`，详见 [GitHub 镜像](README-zh.md#github-镜像)。
 - 安装前务必用 `SHA256SUMS` 校验二进制。
 - 其他 Linux 架构（armv6、mips、riscv64 等）请用 [OpenWrt 软件包](#openwrt) 或 [Docker 镜像](README-zh.md#docker)。
@@ -288,7 +288,7 @@ $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $tag  = (Invoke-RestMethod https://api.github.com/repos/LiuTangLei/tailscale/releases/latest).tag_name
 # 无法访问 api.github.com 时，按 Release 页面手动填写版本，例如：
-# $tag = 'v1.106.4-r4'
+# $tag = 'v1.106.6'
 $ver  = [regex]::Match($tag, '^v?(\d+\.\d+\.\d+)').Groups[1].Value
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
 $base = "https://github.com/LiuTangLei/tailscale/releases/download/$tag"

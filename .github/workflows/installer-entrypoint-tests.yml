@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash -n install-linux.sh
       - run: bash -n install-macos.sh
-      - name: Test release selection and maintenance pinning offline
+      - name: Test release selection and version pinning offline
         run: bash tests/install-release-selection.sh
       - name: Test ASUS routing and download failures without networking
         run: >-

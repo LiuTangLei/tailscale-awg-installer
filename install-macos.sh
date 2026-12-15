@@ -91,7 +91,7 @@ check_root() {
 }
 
 extract_release_tags_by_prerelease() {
-	jq -r --argjson pre "$1" '.[] | select(.prerelease == $pre) | .tag_name | strings'
+	jq -r --argjson pre "$1" '.[] | select(.prerelease == $pre) | .tag_name | strings | select($pre or test("^v[0-9]+[.][0-9]+[.][0-9]+$"))'
 }
 
 version_parts() {
@@ -103,27 +103,14 @@ version_parts() {
 	return 1
 }
 
-maintenance_number() {
-	local tag="$1"
-	if [[ ${tag} =~ -r([0-9]+)$ ]]; then
-		printf '%s\n' "${BASH_REMATCH[1]}"
-	else
-		printf '0\n'
-	fi
-}
-
 tag_is_newer_than() {
 	local candidate="$1" current="$2"
 	local c_major c_minor c_patch cur_major cur_minor cur_patch
-	local c_maintenance cur_maintenance
 	if ! read -r c_major c_minor c_patch < <(version_parts "${candidate}"); then return 1; fi
 	if ! read -r cur_major cur_minor cur_patch < <(version_parts "${current}"); then return 0; fi
-	c_maintenance=$(maintenance_number "${candidate}")
-	cur_maintenance=$(maintenance_number "${current}")
 	if ((c_major != cur_major)); then ((c_major > cur_major)); return; fi
 	if ((c_minor != cur_minor)); then ((c_minor > cur_minor)); return; fi
-	if ((c_patch != cur_patch)); then ((c_patch > cur_patch)); return; fi
-	((10#${c_maintenance} > 10#${cur_maintenance}))
+	((c_patch > cur_patch))
 }
 
 version_at_least() {

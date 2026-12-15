@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline regression checks for release-tag selection and maintenance pinning.
+# Offline regression checks for release-tag selection and pinning.
 # Functions are extracted from the installers so no download or system change
 # happens here.
 set -euo pipefail
@@ -55,63 +55,52 @@ assert_not_newer() {
 run_bash_selection_checks() {
 	local file="$1" label="$2"
 	load_helpers "${file}" \
-		version_parts maintenance_number tag_is_newer_than version_at_least \
+		version_parts tag_is_newer_than version_at_least \
 		select_highest_version_tag extract_release_tags_by_prerelease \
 		release_asset_sha256
 
-	assert_newer v1.106.4-r2 v1.106.4-r1
-	assert_not_newer v1.106.4-r1 v1.106.4-r2
-	assert_newer v1.106.4-r10 v1.106.4-r9
-	assert_newer v1.106.4-r1 v1.106.4
-	assert_not_newer v1.106.4 v1.106.4-r1
-	assert_newer v1.106.5-r1 v1.106.4-r99
-	assert_not_newer v1.106.4-r99 v1.106.5
-	assert_newer v1.106.4-r1 v1.104.7
-
-	assert_eq "$(printf 'v1.106.4-r1\nv1.106.4-r10\nv1.106.4-r2\nv1.106.4\n' | select_highest_version_tag)" \
-		'v1.106.4-r10' "${label}: numeric maintenance selection"
-	assert_eq "$(printf 'v1.106.4\nv1.106.4-r2\n' | select_highest_version_tag)" \
-		'v1.106.4-r2' "${label}: maintenance release beats plain base"
-	assert_eq "$(printf 'v1.106.4-r2\nv1.104.7\n' | select_highest_version_tag)" \
-		'v1.106.4-r2' "${label}: newer base wins"
+	assert_newer v1.106.6 v1.106.5
+	assert_not_newer v1.106.5 v1.106.6
+	assert_not_newer v1.106.6 v1.106.6
+	assert_newer v1.106.10 v1.106.9
 
 	local releases
 	releases='[
-  {"tag_name": "v1.106.4-r1", "prerelease": false},
-  {"tag_name": "v1.106.4-r10", "prerelease": false},
-  {"tag_name": "v1.106.4-r2", "prerelease": false},
+  {"tag_name": "v1.106.11-r1", "prerelease": false},
+  {"tag_name": "v1.106.10", "prerelease": false},
+  {"tag_name": "v1.106.6", "prerelease": false},
   {"tag_name": "v1.106.5-rc1", "prerelease": true}
 ]'
 	assert_eq "$(printf '%s\n' "${releases}" | extract_release_tags_by_prerelease false | select_highest_version_tag)" \
-		'v1.106.4-r10' "${label}: stable JSON fallback"
+		'v1.106.10' "${label}: stable JSON fallback"
 	assert_eq "$(printf '%s\n' "${releases}" | extract_release_tags_by_prerelease true | select_highest_version_tag)" \
 		'v1.106.5-rc1' "${label}: prerelease JSON selection"
 
-	version_at_least v1.106.4-r2 1.102.2 || fail "${label}: version_at_least rejects maintenance tag"
-	if version_at_least v1.106.4-r2 1.106.5; then
-		fail "${label}: version_at_least ignores base comparison for maintenance tag"
+	version_at_least v1.106.6 1.102.2 || fail "${label}: version_at_least rejects tag"
+	if version_at_least v1.106.6 1.106.7; then
+		fail "${label}: version_at_least ignores base comparison for tag"
 	fi
 
 	local metadata sha
-	metadata='{"tag_name":"v1.106.4-r2","assets":[
+	metadata='{"tag_name":"v1.106.6","assets":[
   {"name": "tailscale-linux-armv7", "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
   {"name": "tailscaled-linux-armv7", "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
 ]}'
-	sha=$(release_asset_sha256 "${metadata}" tailscale-linux-armv7 v1.106.4-r2)
+	sha=$(release_asset_sha256 "${metadata}" tailscale-linux-armv7 v1.106.6)
 	assert_eq "${sha}" 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' \
 		"${label}: exact asset digest"
 	local compact invalid
 	compact=$(jq -c '.assets |= (reverse | map({digest, name}))' <<<"$metadata")
-	assert_eq "$(release_asset_sha256 "$compact" tailscale-linux-armv7 v1.106.4-r2)" "$sha" "$label: compact reordered release"
-	assert_eq "$(release_asset_sha256 "$compact" tailscaled-linux-armv7 v1.106.4-r2)" \
+	assert_eq "$(release_asset_sha256 "$compact" tailscale-linux-armv7 v1.106.6)" "$sha" "$label: compact reordered release"
+	assert_eq "$(release_asset_sha256 "$compact" tailscaled-linux-armv7 v1.106.6)" \
 		'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' "$label: daemon digest"
-	for invalid in '.assets=[]' '.tag_name="v1.106.4-r1"' '.assets += [.assets[0]]' \
+	for invalid in '.assets=[]' '.tag_name="v1.106.4"' '.assets += [.assets[0]]' \
 		'del(.assets[0].digest)' '.assets[0].digest="sha256:bad"' '.assets[0].digest += "\n"'; do
-		if release_asset_sha256 "$(jq -c "$invalid" <<<"$metadata")" tailscale-linux-armv7 v1.106.4-r2; then
+		if release_asset_sha256 "$(jq -c "$invalid" <<<"$metadata")" tailscale-linux-armv7 v1.106.6; then
 			fail "$label: accepted invalid metadata ($invalid)"
 		fi
 	done
-	if release_asset_sha256 "$metadata$metadata" tailscale-linux-armv7 v1.106.4-r2; then
+	if release_asset_sha256 "$metadata$metadata" tailscale-linux-armv7 v1.106.6; then
 		fail "$label: accepted multiple release objects"
 	fi
 	# Test actual byte verification without running the file.
@@ -131,7 +120,7 @@ run_bash_selection_checks() {
 run_bash_selection_checks "${repo}/install-linux.sh" 'linux'
 
 load_helpers "${repo}/install-linux.sh" \
-	version_parts maintenance_number tag_is_newer_than version_at_least \
+	version_parts tag_is_newer_than version_at_least \
 	select_highest_version_tag extract_release_tags_by_prerelease \
 	release_asset_sha256 release_platform_for_arch \
 	extract_official_version get_version has_cmd has_release_wget fetch_api_url fetch_release_metadata
@@ -144,7 +133,7 @@ if release_platform_for_arch armv6l >/dev/null; then fail 'linux: armv6 must sta
 if release_platform_for_arch armv8l >/dev/null; then fail 'linux: armv8 must stay unsupported'; fi
 if release_platform_for_arch aarch64_be >/dev/null; then fail 'linux: unexpected ARM generation accepted'; fi
 
-# An explicit maintenance tag must stay pinned and resolve only its base version.
+# An explicit tag must stay pinned and resolve only its base version.
 (
 	wget() { echo 'Usage: wget [-qO] URL'; }
 	if has_release_wget; then fail 'linux: BusyBox wget cannot restrict API redirects'; fi
@@ -152,13 +141,13 @@ if release_platform_for_arch aarch64_be >/dev/null; then fail 'linux: unexpected
 	has_release_wget || fail 'linux: expected compatible wget'
 )
 log() { :; }
-RELEASE_TAG=v1.106.4-r2
+RELEASE_TAG=v1.106.6
 OFFICIAL_VERSION=''
 get_version
-assert_eq "${RELEASE_TAG}" 'v1.106.4-r2' 'linux: explicit maintenance tag stays pinned'
-assert_eq "${OFFICIAL_VERSION}" '1.106.4' 'linux: explicit tag base version'
+assert_eq "${RELEASE_TAG}" 'v1.106.6' 'linux: explicit tag stays pinned'
+assert_eq "${OFFICIAL_VERSION}" '1.106.6' 'linux: explicit tag base version'
 
-# Release metadata must be requested for the full maintenance tag.
+# Release metadata must be requested for the full tag.
 mkdir -p "${work}/bin"
 cat >"${work}/bin/curl" <<'EOF'
 #!/bin/sh
@@ -168,27 +157,27 @@ EOF
 chmod +x "${work}/bin/curl"
 CURL_LOG="${work}/curl.log"
 : >"${CURL_LOG}"
-CURL_HTTP1_FLAG='' REPO='LiuTangLei/tailscale' RELEASE_TAG='v1.106.4-r2' \
+CURL_HTTP1_FLAG='' REPO='LiuTangLei/tailscale' RELEASE_TAG='v1.106.6' \
 	PATH="${work}/bin:${PATH}" CURL_LOG="${CURL_LOG}" \
 	fetch_release_metadata >/dev/null
-grep -Fq '/releases/tags/v1.106.4-r2' "${CURL_LOG}" || fail 'linux: digest metadata did not use the maintenance tag'
+grep -Fq '/releases/tags/v1.106.6' "${CURL_LOG}" || fail 'linux: digest metadata did not use the tag'
 
 # macOS uses the same selection helpers and exact metadata tag.
 load_helpers "${repo}/install-macos.sh" \
-	version_parts maintenance_number tag_is_newer_than version_at_least \
+	version_parts tag_is_newer_than version_at_least \
 	select_highest_version_tag extract_release_tags_by_prerelease \
 	release_asset_sha256 fetch_api_url fetch_release_metadata official_version_from_tag
 
-assert_eq "$(official_version_from_tag 'v1.106.4-r2')" '1.106.4' 'macos: explicit maintenance tag base'
+assert_eq "$(official_version_from_tag 'v1.106.6')" '1.106.6' 'macos: explicit tag base'
 
 run_bash_selection_checks "${repo}/install-macos.sh" 'macos'
 
 CURL_LOG="${work}/curl-macos.log"
 : >"${CURL_LOG}"
-REPO='LiuTangLei/tailscale' VERSION='v1.106.4-r2' \
+REPO='LiuTangLei/tailscale' VERSION='v1.106.6' \
 	PATH="${work}/bin:${PATH}" CURL_LOG="${CURL_LOG}" \
 	fetch_release_metadata >/dev/null
-grep -Fq '/releases/tags/v1.106.4-r2' "${CURL_LOG}" || fail 'macos: digest metadata did not use the maintenance tag'
+grep -Fq '/releases/tags/v1.106.6' "${CURL_LOG}" || fail 'macos: digest metadata did not use the tag'
 
 # No network, service operation, package install or execution of staged
 # bytes is allowed when either trusted digest is missing or mismatched.
@@ -196,7 +185,7 @@ check_stage() (
 	local os=$1 entry=$2
 	load_helpers "$repo/install-$os.sh" "$entry" release_platform_for_arch \
 		release_asset_sha256 verify_release_digest sha256_file has_cmd
-	local platform=darwin-arm64 tag=v1.106.4-r2
+	local platform=darwin-arm64 tag=v1.106.6
 	[[ $os == macos ]] || platform=linux-arm64
 	local REPO=owner/repo RELEASE_TAG=$tag VERSION=$tag MIRROR_PREFIX=https://mirror.invalid
 	local TMPDIR=$work TMP_DIRS=() TEMP_DIRS=()
@@ -218,7 +207,7 @@ check_stage() (
 	local pair edit
 	pair=$(jq -nc --arg p "$platform" --arg tag "$tag" --arg h "$hash" \
 		'{tag_name:$tag, assets:[{name:("tailscale-"+$p),digest:$h},{name:("tailscaled-"+$p),digest:$h}]}')
-	for edit in empty '.tag_name="v1.106.4-r1"' 'del(.assets[1])' 'del(.assets[0].digest)' \
+	for edit in empty '.tag_name="v1.106.4"' 'del(.assets[1])' 'del(.assets[0].digest)' \
 		'.assets[1].digest="sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"'; do
 		: >"$work/downloads"
 		sample=$(jq -c "$edit" <<<"$pair")
@@ -235,4 +224,4 @@ check_stage() (
 check_stage linux stage_release_binaries
 check_stage macos install_binaries
 
-echo 'All release selection and maintenance pinning checks passed.'
+echo 'All release selection and pinning checks passed.'
