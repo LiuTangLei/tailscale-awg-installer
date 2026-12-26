@@ -112,12 +112,17 @@ function Add-MirrorPrefixToGitHubUrl([string]$Uri) {
 #endregion
 
 #region Service Management Functions
-function Get-OfficialVersionFromTag([string]$Tag) {
-  # Extract official Tailscale version from fork tag (e.g., v1.88.4 from v1.88.4-awg2.0-x)
+function Get-ForkBinaryVersion([string]$Tag) {
   if ($Tag -match '^v?(\d+\.\d+\.\d+)') {
     return $Matches[1]
   }
   return $null
+}
+
+function Get-WindowsGuiVersion([string]$BinaryVersion) {
+  # Upstream 1.106.7 was an Android release. Windows stayed on 1.106.6.
+  if ($BinaryVersion -eq '1.106.7') { return '1.106.6' }
+  return $BinaryVersion
 }
 
 function Get-VersionObjectFromTag([string]$Tag) {
@@ -551,8 +556,7 @@ if ($svc) {
 }
 Assert-TailscaledProcessesManaged
 
-# Detect fork version to match official Tailscale version
-$officialVersion = $null
+# Resolve the fork tag once for both downloads.
 $forkTag = $Version
 if ($Version -eq 'latest') {
   try {
@@ -569,24 +573,17 @@ if ($Version -eq 'latest') {
     }
     $forkTag = Get-ReleaseTagName -Release $resp
     if (-not $forkTag) { throw 'No tag_name in response' }
-    $officialVersion = Get-OfficialVersionFromTag -Tag $forkTag
-    if ($officialVersion) {
-      Write-Info "Fork version: $forkTag (official Tailscale: $officialVersion)"
-    }
   } catch {
     Write-Err "Could not detect fork version: $($_.Exception.Message)"
     throw
   }
-} else {
-  $officialVersion = Get-OfficialVersionFromTag -Tag $Version
-  if ($officialVersion) {
-    Write-Info "Fork version: $forkTag (official Tailscale: $officialVersion)"
-  }
 }
-if (-not $officialVersion) {
-  Write-Err "Invalid release tag '$forkTag'; expected a tag beginning with vMAJOR.MINOR.PATCH"
-  throw "Cannot determine the official Tailscale base version from '$forkTag'"
+$expectedBinaryVersion = Get-ForkBinaryVersion -Tag $forkTag
+if (-not $expectedBinaryVersion) {
+  throw "Invalid release tag '$forkTag'; expected a tag beginning with vMAJOR.MINOR.PATCH"
 }
+$guiVersion = Get-WindowsGuiVersion -BinaryVersion $expectedBinaryVersion
+Write-Info "Fork version: $forkTag (Windows GUI: $guiVersion)"
 
 # Validate the exact release before changing the installed package.
 $Version = $forkTag
@@ -620,19 +617,18 @@ if (-not $hasExistingCli -and -not $svc -and -not $hasExistingGui) {
   Write-Warn 'Tailscale not found. Installing official version...'
   $needsInstallOrUpgrade = $true
 } elseif ($hasExistingGui) {
-  # GUI and daemon must have the same official base version.
   $installedVersion = Get-InstalledTailscaleVersion
   if ($installedVersion) {
-    if ($installedVersion -ne $officialVersion) {
-      Write-Warn "Installed Tailscale GUI version ($installedVersion) differs from fork version ($officialVersion)"
-      Write-Info "Will upgrade official Tailscale to $officialVersion to match fork"
+    if ($installedVersion -ne $guiVersion) {
+      Write-Warn "Installed Tailscale GUI version ($installedVersion) differs from required GUI version ($guiVersion)"
+      Write-Info "Will install the official Tailscale GUI $guiVersion"
       $needsInstallOrUpgrade = $true
     } else {
-      Write-Info "Tailscale GUI version ($installedVersion) matches fork; will replace binaries only"
+      Write-Info "Tailscale GUI version ($installedVersion) matches the required GUI version; will replace binaries only"
     }
   } else {
     Write-Warn 'The installed Tailscale GUI version could not be determined'
-    Write-Info "Will reinstall the exact official Tailscale $officialVersion package before replacing binaries"
+    Write-Info "Will reinstall the exact official Tailscale $guiVersion package before replacing binaries"
     $needsInstallOrUpgrade = $true
   }
 } else {
@@ -676,7 +672,6 @@ try {
   Assert-ReleaseDigest -Path $tsFile -AssetName $ts.name -Digest $ts.digest
   Assert-ReleaseDigest -Path $tsdFile -AssetName $tsd.name -Digest $tsd.digest
 
-  $expectedBinaryVersion = Get-OfficialVersionFromTag -Tag $Version
   $downloadedTsVersion = Get-BinaryVersion -Path $tsFile
   $downloadedTsdVersion = Get-BinaryVersion -Path $tsdFile -Daemon
   if (-not $expectedBinaryVersion -or $downloadedTsVersion -ne $expectedBinaryVersion -or $downloadedTsdVersion -ne $expectedBinaryVersion) {
@@ -692,7 +687,7 @@ try {
     if ($EnableMsiFallback) {
       $msiRequiresRestart = $false
       $tmpMsi = $null
-      $msiUrl = "https://pkgs.tailscale.com/stable/tailscale-setup-$officialVersion-$arch.msi"
+      $msiUrl = "https://pkgs.tailscale.com/stable/tailscale-setup-$guiVersion-$arch.msi"
       try {
         Write-Info "Trying exact MSI installer from $msiUrl..."
         $tmpMsi = "$env:TEMP\tailscale-$([guid]::NewGuid()).msi"
@@ -706,8 +701,8 @@ try {
             throw 'MSI completed without installing the Tailscale GUI'
           }
           $installedGuiVersion = Get-InstalledTailscaleVersion
-          if ($installedGuiVersion -ne $officialVersion) {
-            throw "MSI installed GUI version $installedGuiVersion, expected $officialVersion"
+          if ($installedGuiVersion -ne $guiVersion) {
+            throw "MSI installed GUI version $installedGuiVersion, expected $guiVersion"
           }
           $installed = $true
         } else {
@@ -731,7 +726,7 @@ try {
       $guiPathsAfterFailure = @(Get-TailscaleGuiPaths)
       $serviceAfterFailure = Get-Service -Name 'Tailscale' -ErrorAction SilentlyContinue
       if ($hadExistingInstall -or $guiPathsAfterFailure.Count -gt 0 -or $serviceAfterFailure) {
-        Write-Err "Cannot align the existing Tailscale GUI with fork version $officialVersion; no fork binaries were installed"
+        Write-Err "Cannot install the required Tailscale GUI $guiVersion; no fork binaries were installed"
         throw 'Official Tailscale GUI alignment failed'
       }
       Write-Warn 'Falling back to minimal local install'

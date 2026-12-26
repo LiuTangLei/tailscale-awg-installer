@@ -41,7 +41,8 @@ foreach ($name in @(
     'Get-ReleaseArchitecture',
     'Get-VerifiedReleaseAsset',
     'Assert-ReleaseDigest',
-    'Get-OfficialVersionFromTag',
+    'Get-ForkBinaryVersion',
+    'Get-WindowsGuiVersion',
     'Get-VersionObjectFromTag',
     'Get-ReleasePublishedAt',
     'Select-FirstItem',
@@ -64,6 +65,11 @@ function New-Release([string]$Tag, [bool]$Prerelease = $false, [datetime]$Publis
     published_at = $Published
   }
 }
+
+$binary = Get-ForkBinaryVersion 'v1.106.7'
+Assert-Equal $binary '1.106.7' 'verify both fork binaries at the requested version'
+Assert-Equal (Get-WindowsGuiVersion $binary) '1.106.6' 'reuse the installed Windows GUI for the Android-only release'
+Assert-Equal (Get-WindowsGuiVersion '1.106.8') '1.106.8' 'other versions require the matching GUI'
 
 $plain = @(
   New-Release 'v1.106.11-r1'

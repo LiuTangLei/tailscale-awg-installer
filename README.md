@@ -40,7 +40,7 @@ Linux and macOS require `jq`. The installer contacts `api.github.com` directly e
 - Prefer to install by hand? See the [manual installation guide](doc/manual-install.md) for Linux, macOS, Windows, OpenWrt and mobile.
 - Desktop installers install the latest release on x86_64 / ARM64; the Linux installer also supports 32-bit ARMv7 when the release publishes `linux-armv7` assets. Add `--version <tag>` (Windows: `-Version <tag>`) to pin a release, for example `v1.106.7`. On Linux / macOS, `--uninstall` removes it.
 - macOS uses the CLI/utun daemon; moving from Tailscale.app requires signing in again.
-- The Windows GUI must match the fork's base Tailscale version.
+- Windows v1.106.7 uses the official 1.106.6 GUI. The installer upgrades the CLI and service to 1.106.7.
 - iOS needs TrollStore or a Packet Tunnel entitlement; the IPA is not App Store signed.
 - A system package update may restore official binaries. Rerun the installer if `tailscale awg` disappears.
 

@@ -40,7 +40,7 @@ Linux 和 macOS 安装前请准备好 `jq`。即使指定版本，也需直连 `
 - 需要手动安装？见 [手动安装教程](manual-install-zh.md)，涵盖 Linux、macOS、Windows、OpenWrt 和手机。
 - 桌面安装器默认安装最新版，支持 x86_64 / ARM64；Linux 安装器在 Release 提供 `linux-armv7` 资源时也支持 32 位 ARMv7。指定版本加 `--version <tag>`（Windows 为 `-Version <tag>`），例如 `v1.106.7`；Linux / macOS 卸载加 `--uninstall`。
 - macOS 使用 CLI/utun 守护进程，从 Tailscale.app 迁移需要重新登录。
-- Windows GUI 必须与 fork 的基础 Tailscale 版本一致。
+- Windows 版 v1.106.7 沿用官方 1.106.6 图形界面。重新运行原安装命令即可将命令行和后台服务升级至 1.106.7。
 - iOS 需要 TrollStore 或 Packet Tunnel 权限，IPA 不是 App Store 签名。
 - 系统包管理器升级可能换回官方二进制；`tailscale awg` 命令消失时重新运行安装器。
 
