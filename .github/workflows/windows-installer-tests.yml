@@ -35,3 +35,33 @@ jobs:
       - name: Test release selection with PowerShell 7
         shell: pwsh
         run: .\tests\install-windows-release-selection.ps1
+
+  upgrade-1067:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install previous release assets and official GUI
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\install-windows.ps1 -Version v1.106.6-fix.1
+          $dir = "$env:ProgramFiles\Tailscale"
+          if ((Get-FileHash "$dir\tailscale.exe").Hash -ne 'cd4bb5f7123875d2b0e302de1b527e7bbf9da49c9f59d1d214c3eab1f066a4e5') { throw 'Old CLI missing' }
+          if ((Get-Item "$dir\tailscale-ipn.exe").VersionInfo.ProductVersion -notmatch '^1\.106\.6\b') { throw 'Unexpected original GUI' }
+          (Get-FileHash "$dir\tailscale-ipn.exe").Hash | Set-Content gui.txt
+      - name: Run the published one-liner and verify the live upgrade
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          iwr -useb https://raw.githubusercontent.com/LiuTangLei/tailscale-awg-installer/main/install-windows.ps1 | iex
+          $dir = "$env:ProgramFiles\Tailscale"
+          if ((Get-FileHash "$dir\tailscale-ipn.exe").Hash -ne (Get-Content gui.txt)) { throw 'GUI changed' }
+          if ((Get-FileHash "$dir\tailscale.exe").Hash -ne '47f9d8154ad434324a722b9032a95d6764a249121c6ff617262e5d63d102eecc') { throw 'Unexpected CLI' }
+          if ((Get-FileHash "$dir\tailscaled.exe").Hash -ne 'f425c28ffef77eb323ca4c6326e1de3faea187eaffc4ede90b9a767a2ebf9006') { throw 'Unexpected daemon' }
+          if ((Get-Service Tailscale).Status -ne 'Running') { throw 'Service is not running' }
+          & "$dir\tailscale.exe" version --daemon
+          if ((Get-LiveDaemonVersion "$dir\tailscale.exe") -ne '1.106.7') { throw 'Wrong live daemon' }
