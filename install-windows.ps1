@@ -121,7 +121,6 @@ function Get-OfficialVersionFromTag([string]$Tag) {
 }
 
 function Get-VersionObjectFromTag([string]$Tag) {
-  if ($Tag -ceq 'v1.106.6-fix.1') { return [version]'1.106.6.1' }
   if ($Tag -match '^v?(\d+\.\d+\.\d+)') {
     return [version]$Matches[1]
   }
@@ -150,7 +149,7 @@ function Get-ReleaseTagName($Release) {
 function Select-HighestVersionRelease($Releases, [bool]$Prerelease) {
   $sorted = @(
     @($Releases) |
-      Where-Object { $_.prerelease -eq $Prerelease -and $_.tag_name -match '^v\d+\.\d+\.\d+' -and ($Prerelease -or $_.tag_name -ceq 'v1.106.6-fix.1' -or $_.tag_name -match '^v\d+\.\d+\.\d+$') } |
+      Where-Object { $_.prerelease -eq $Prerelease -and $_.tag_name -match '^v\d+\.\d+\.\d+' -and ($Prerelease -or $_.tag_name -match '^v\d+\.\d+\.\d+$') } |
       Sort-Object -Property @{ Expression = { Get-VersionObjectFromTag -Tag $_.tag_name }; Descending = $true }, @{ Expression = { Get-ReleasePublishedAt -Release $_ }; Descending = $true }
   )
   if ($sorted.Count -eq 0) { return $null }

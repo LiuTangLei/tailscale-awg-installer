@@ -91,7 +91,7 @@ check_root() {
 }
 
 extract_release_tags_by_prerelease() {
-	jq -r --argjson pre "$1" '.[] | select(.prerelease == $pre) | .tag_name | strings | select($pre or . == "v1.106.6-fix.1" or test("^v[0-9]+[.][0-9]+[.][0-9]+$"))'
+	jq -r --argjson pre "$1" '.[] | select(.prerelease == $pre) | .tag_name | strings | select($pre or test("^v[0-9]+[.][0-9]+[.][0-9]+$"))'
 }
 
 version_parts() {
@@ -110,8 +110,7 @@ tag_is_newer_than() {
 	if ! read -r cur_major cur_minor cur_patch < <(version_parts "${current}"); then return 0; fi
 	if ((c_major != cur_major)); then ((c_major > cur_major)); return; fi
 	if ((c_minor != cur_minor)); then ((c_minor > cur_minor)); return; fi
-	if ((c_patch != cur_patch)); then ((c_patch > cur_patch)); return; fi
-	[[ $candidate == v1.106.6-fix.1 && $current != v1.106.6-fix.1 ]]
+	((c_patch > cur_patch))
 }
 
 version_at_least() {

@@ -2,7 +2,7 @@
 
 [中文](doc/README-zh.md) · [فارسی](doc/README-fa.md) · [Русский](doc/README-ru.md) · [Releases](https://github.com/LiuTangLei/tailscale/releases/latest)
 
-**Current desktop/server release: [v1.106.6-fix.1](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.6-fix.1).** Router and mobile clients are released separately in the repositories below.
+**Current desktop/server release: [v1.106.7](https://github.com/LiuTangLei/tailscale/releases/tag/v1.106.7).** Router and mobile clients are released separately in the repositories below.
 A Tailscale fork with AmneziaWG and obfuscated QUIC transports. It works with the official Tailscale control plane and Headscale, and behaves like standard Tailscale until you choose another transport.
 
 [![Release](https://img.shields.io/github/v/release/LiuTangLei/tailscale?label=release)](https://github.com/LiuTangLei/tailscale/releases/latest) [![Docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=docker)](https://hub.docker.com/r/ltlei/tailscale-awg/tags)
@@ -33,12 +33,12 @@ Linux and macOS require `jq`. The installer contacts `api.github.com` directly e
 | Docker | `ltlei/tailscale-awg:latest` ([see below](#docker)) | [![docker](https://img.shields.io/docker/v/ltlei/tailscale-awg?sort=semver&label=)](https://hub.docker.com/r/ltlei/tailscale-awg/tags) |
 | OpenWrt | [Installer, packages and feed](https://github.com/LiuTangLei/openwrt-tailscale-awg) | [![openwrt](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
 | ASUS stock / Merlin | [One-command installer](#asus-stock--merlin) | [![asus](https://img.shields.io/github/v/release/LiuTangLei/openwrt-tailscale-awg?label=)](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/latest) |
-| MikroTik RouterOS (ARMv7) | [One-line USB setup in WebFig or WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.6-fix.1/mikrotik/README.md) | [v1.106.6-fix.1 router package](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.6-fix.1) |
+| MikroTik RouterOS (ARMv7) | [One-line USB setup in WebFig or WinBox](https://github.com/LiuTangLei/openwrt-tailscale-awg/blob/mikrotik-v1.106.7/mikrotik/README.md) | [v1.106.7 router package](https://github.com/LiuTangLei/openwrt-tailscale-awg/releases/tag/mikrotik-v1.106.7) |
 | Android | [Signed APK](https://github.com/LiuTangLei/tailscale-android/releases/latest) | [![android](https://img.shields.io/github/v/release/LiuTangLei/tailscale-android?label=)](https://github.com/LiuTangLei/tailscale-android/releases/latest) |
 | iOS | [AwgScale IPA](https://github.com/LiuTangLei/AwgScale/releases/latest) | [![ios](https://img.shields.io/github/v/release/LiuTangLei/AwgScale?label=)](https://github.com/LiuTangLei/AwgScale/releases/latest) |
 
 - Prefer to install by hand? See the [manual installation guide](doc/manual-install.md) for Linux, macOS, Windows, OpenWrt and mobile.
-- Desktop installers install the latest release on x86_64 / ARM64; the Linux installer also supports 32-bit ARMv7 when the release publishes `linux-armv7` assets. Add `--version <tag>` (Windows: `-Version <tag>`) to pin a release, for example `v1.106.6-fix.1`. On Linux / macOS, `--uninstall` removes it.
+- Desktop installers install the latest release on x86_64 / ARM64; the Linux installer also supports 32-bit ARMv7 when the release publishes `linux-armv7` assets. Add `--version <tag>` (Windows: `-Version <tag>`) to pin a release, for example `v1.106.7`. On Linux / macOS, `--uninstall` removes it.
 - macOS uses the CLI/utun daemon; moving from Tailscale.app requires signing in again.
 - The Windows GUI must match the fork's base Tailscale version.
 - iOS needs TrollStore or a Packet Tunnel entitlement; the IPA is not App Store signed.
@@ -119,16 +119,16 @@ docker compose up -d
 docker compose exec tailscaled tailscale up
 ```
 
-**Offline import of v1.106.6-fix.1.** Download the multi-platform OCI archive [tailscale-awg_1.106.6-fix.1_oci.tar](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.6-fix.1/tailscale-awg_1.106.6-fix.1_oci.tar) and [SHA256SUMS](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.6-fix.1/SHA256SUMS) from GitHub. Copy both to the same directory on a Linux host with Docker’s containerd image store. Run the following commands there.
+**Offline import of v1.106.7.** Download the multi-platform OCI archive [tailscale-awg_1.106.7_oci.tar](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.7/tailscale-awg_1.106.7_oci.tar) and [SHA256SUMS](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.7/SHA256SUMS) from GitHub. Copy both to the same directory on a Linux host with Docker’s containerd image store. Run the following commands there.
 
 ```bash
-archive=tailscale-awg_1.106.6-fix.1_oci.tar
+archive=tailscale-awg_1.106.7_oci.tar
 grep -F "  $archive" SHA256SUMS | sha256sum -c - &&
   docker image load -i "$archive" &&
-  docker image tag sha256:d2a8f9fd8d31c4acfce890ac21ee8167db5e1c8d30bec544a7e654dcffa6a930 ltlei/tailscale-awg:local-v1.106.6-fix.1
+  docker image tag sha256:86ca277f071ae07aaee7e19c0d85cd5c4eb6395b24ec5ebdccea9997335fb569 ltlei/tailscale-awg:local-v1.106.7
 ```
 
-For offline Compose, set the `tailscaled` image to `ltlei/tailscale-awg:local-v1.106.6-fix.1` in your Compose file. Skip `docker compose pull` and start with `docker compose up -d --pull never`.
+For offline Compose, set the `tailscaled` image to `ltlei/tailscale-awg:local-v1.106.7` in your Compose file. Skip `docker compose pull` and start with `docker compose up -d --pull never`.
 
 For Headscale, append `--login-server https://your-headscale-domain`. For unattended login, provide `TS_AUTHKEY` privately and never commit it.
 

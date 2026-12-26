@@ -82,11 +82,11 @@ Assert-Equal (Get-ReleaseTagName -Release $selected) 'v1.106.5-rc1' 'prerelease 
 $selected = Select-HighestVersionRelease -Releases $mixed -Prerelease $false
 Assert-Equal (Get-ReleaseTagName -Release $selected) 'v1.106.6' 'stable selection ignores prerelease'
 
-$fix = @( (New-Release 'v1.106.6'), (New-Release 'v1.106.6-fix.1') )
-$selected = Select-HighestVersionRelease -Releases $fix -Prerelease $false
-Assert-Equal (Get-ReleaseTagName -Release $selected) 'v1.106.6-fix.1' 'shutdown fix outranks base'
-$selected = Select-HighestVersionRelease -Releases ($fix + (New-Release 'v1.106.8')) -Prerelease $false
-Assert-Equal (Get-ReleaseTagName -Release $selected) 'v1.106.8' 'future upstream outranks fix'
+$stable = @( (New-Release 'v1.106.7'), (New-Release 'v1.106.6-fix.1') )
+$selected = Select-HighestVersionRelease -Releases $stable -Prerelease $false
+Assert-Equal (Get-ReleaseTagName -Release $selected) 'v1.106.7' 'select plain release'
+$selected = Select-HighestVersionRelease -Releases ($stable + (New-Release 'v1.106.8')) -Prerelease $false
+Assert-Equal (Get-ReleaseTagName -Release $selected) 'v1.106.8' 'select newest stable version'
 
 $noPrerelease = Select-HighestVersionRelease -Releases @(New-Release 'v1.106.6') -Prerelease $true
 if ($null -ne $noPrerelease) {
