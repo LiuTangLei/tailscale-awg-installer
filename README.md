@@ -119,6 +119,14 @@ docker compose up -d
 docker compose exec tailscaled tailscale up
 ```
 
+**GitHub Container Registry (GHCR) mirror.** If Docker Hub is rate-limiting your pulls, use the public mirror `ghcr.io/liutanglei/tailscale-awg:v1.106.7`, `:v1.106`, or `:latest`. It contains the same multi-platform image as Docker Hub (amd64, arm64, arm/v7, and 386); no GitHub login is needed to pull. For example:
+
+```bash
+docker pull ghcr.io/liutanglei/tailscale-awg:v1.106.7
+```
+
+To use it with either Compose example, replace only the `tailscaled` service's `image:` value with `ghcr.io/liutanglei/tailscale-awg:latest` (or pin `:v1.106.7`), then run the normal pull/up commands. The default image remains Docker Hub. [Package page](https://github.com/LiuTangLei/tailscale/pkgs/container/tailscale-awg).
+
 **Offline import of v1.106.7.** Download the multi-platform OCI archive [tailscale-awg_1.106.7_oci.tar](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.7/tailscale-awg_1.106.7_oci.tar) and [SHA256SUMS](https://github.com/LiuTangLei/tailscale/releases/download/v1.106.7/SHA256SUMS) from GitHub. Copy both to the same directory on a Linux host with Docker’s containerd image store. Run the following commands there.
 
 ```bash
